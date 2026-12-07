@@ -24,7 +24,7 @@ function calculateAge(birthday) {
   return age;
 }
 
-export default function Step2({ formData, updateForm, errors = {} }) {
+export default function Step2({ formData, updateForm, errors = {}, part = 0 }) {
   const age = useMemo(() => calculateAge(formData.birthday), [formData.birthday]);
   const birthday = formData.birthday || '';
   const displayBirthday = /^\d{4}-\d{2}-\d{2}$/.test(birthday)
@@ -45,9 +45,10 @@ export default function Step2({ formData, updateForm, errors = {} }) {
     <StepLayout
       stepNumber={2}
       totalSteps={5}
-      title="Set your baseline"
-      description="These details shape your starting calorie guidance and training intensity."
+      title={['Let’s get to know you', 'A little about you', 'Your starting point', 'What does your day look like?'][part]}
+      description={['We’ll use your name to make your experience feel like yours.', 'Your birthday and the option you choose below help us estimate nutrition needs.', 'Your height and weight help personalize your starting guidance. You can update them later.', 'Think about your usual activity outside of planned workouts.'][part]}
     >
+      {part === 0 && <>
       <div className="onboard-grid onboard-grid-2">
         <label>
           <span>First name</span>
@@ -60,7 +61,9 @@ export default function Step2({ formData, updateForm, errors = {} }) {
           <FieldError id="last-name-error">{errors.lastName}</FieldError>
         </label>
       </div>
+      </>}
 
+      {part === 1 && <>
       <div className="onboard-grid onboard-grid-2">
         <label>
           <span>Birthday</span>
@@ -90,7 +93,9 @@ export default function Step2({ formData, updateForm, errors = {} }) {
         </div>
         <FieldError id="gender-error">{errors.gender}</FieldError>
       </fieldset>
+      </>}
 
+      {part === 2 && <>
       <div className="onboard-grid onboard-grid-2">
         <div className="onboard-inline-fields">
           <label>
@@ -116,7 +121,9 @@ export default function Step2({ formData, updateForm, errors = {} }) {
         <input type="number" inputMode="decimal" className="input" min="1" step="0.1" placeholder="Add a target if weight is part of your goal" value={formData.goalWeight ?? ''} onChange={(event) => updateForm({ goalWeight: event.target.value })} aria-invalid={Boolean(errors.goalWeight)} aria-describedby={errors.goalWeight ? 'goal-weight-error' : undefined} />
         <FieldError id="goal-weight-error">{errors.goalWeight}</FieldError>
       </label>
+      </>}
 
+      {part === 3 &&
       <fieldset className="onboard-fieldset">
         <legend>Typical activity outside planned workouts</legend>
         <div className="prefs-grid onboard-choice-grid" role="radiogroup" data-onboard-invalid={Boolean(errors.activityLevel)} aria-describedby={errors.activityLevel ? 'activity-error' : undefined}>
@@ -132,6 +139,7 @@ export default function Step2({ formData, updateForm, errors = {} }) {
         </div>
         <FieldError id="activity-error">{errors.activityLevel}</FieldError>
       </fieldset>
+      }
     </StepLayout>
   );
 }

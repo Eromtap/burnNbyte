@@ -16,6 +16,7 @@ export default function ClientLayout({ children, session }) {
     "/terms",
     "/privacy",
     "/onboarding",
+    "/admin/onboarding-preview",
     "/design-lab",
   ]; // render without app frame
   const isBare = !session || bareRoutes.some((p) => pathname?.startsWith(p));

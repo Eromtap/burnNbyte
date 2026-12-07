@@ -3,8 +3,8 @@ export default function StepLayout({ stepNumber, totalSteps, title, description,
     <section className="onboard-step">
       <div className="onboard-step-head">
         <div className="onboard-step-kicker">
-          <span>STEP {String(stepNumber).padStart(2, '0')}</span>
-          <i>{stepNumber} of {totalSteps}</i>
+          <span>{['Your goals', 'About you', 'Training', 'Food', 'Your setup'][stepNumber - 1]}</span>
+          <i>Section {stepNumber} of {totalSteps}</i>
         </div>
         {title && <h2 className="page-title onboard-step-title">{title}</h2>}
         {description && <p className="page-hero-text onboard-step-copy">{description}</p>}

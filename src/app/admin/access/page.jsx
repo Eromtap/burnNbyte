@@ -1,6 +1,7 @@
 import AdminAccessPageClient from "@/components/AdminAccessPageClient";
 import { requireAdmin } from "@/lib/auth";
 import prisma from "@/lib/prisma";
+import Link from "next/link";
 
 function formatDateInput(date) {
   return date.toISOString().slice(0, 10);
@@ -61,6 +62,7 @@ export default async function AdminAccessPage({ searchParams }) {
               <p className="page-hero-text">
                 Search for a user, manage administrator roles, and grant or revoke manual full access.
               </p>
+              <Link href="/admin/onboarding-preview/1" className="btn btn-primary">Preview onboarding</Link>
             </div>
           </div>
         </section>

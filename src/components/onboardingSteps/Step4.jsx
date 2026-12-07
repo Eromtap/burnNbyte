@@ -5,7 +5,7 @@ import { Check, Plus } from 'lucide-react';
 import StepLayout, { FieldError } from './StepLayout';
 import { DIETARY_PREFERENCES, labelForDietaryPreference } from '@/constants/dietaryPreferences';
 
-export default function Step4({ formData, updateForm, errors = {} }) {
+export default function Step4({ formData, updateForm, errors = {}, part = 0 }) {
   const preferences = Array.isArray(formData.dietaryPreferences) ? formData.dietaryPreferences : [];
   const dislikes = Array.isArray(formData.dislikedFoods) ? formData.dislikedFoods : [];
   const [customPreference, setCustomPreference] = useState('');
@@ -28,9 +28,10 @@ export default function Step4({ formData, updateForm, errors = {} }) {
     <StepLayout
       stepNumber={4}
       totalSteps={5}
-      title="Make food fit your life"
-      description="Set the boundaries and preferences your first meal plan should respect."
+      title={['Let’s make food work for you', 'How do you like to eat?', 'A few finishing touches'][part]}
+      description={['Tell us about restrictions and how many meals you usually enjoy.', 'Choose any preferences you want your meal plans to reflect.', 'Add foods you dislike and tell us if you prefer to meal prep.'][part]}
     >
+      {part === 0 &&
       <div className="onboard-safety-grid">
         <label className="onboard-compact-field">
           <span>Food allergies or medical restrictions <small>Optional</small></span>
@@ -47,7 +48,9 @@ export default function Step4({ formData, updateForm, errors = {} }) {
           <FieldError id="meals-error">{errors.mealsPerDay}</FieldError>
         </label>
       </div>
+      }
 
+      {part === 1 &&
       <div className="onboard-section">
         <div className="onboard-section-head">
           <div>
@@ -90,7 +93,9 @@ export default function Step4({ formData, updateForm, errors = {} }) {
           </div>
         ) : null}
       </div>
+      }
 
+      {part === 2 &&
       <div className="onboard-grid onboard-grid-2">
         <div className="onboard-section" style={{ marginTop: 0 }}>
           <div className="planner-head">Foods you dislike</div>
@@ -129,6 +134,7 @@ export default function Step4({ formData, updateForm, errors = {} }) {
           <i aria-hidden>{formData.mealPrepMode ? <Check size={16} /> : null}</i>
         </label>
       </div>
+      }
     </StepLayout>
   );
 }
