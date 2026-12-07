@@ -2,6 +2,7 @@ import { after, NextResponse } from 'next/server';
 import { requireAppApiSession } from '@/lib/auth';
 import prisma from '@/lib/prisma';
 import OpenAI from 'openai';
+import { createAiCompletion, aiUsageErrorResponse } from '@/lib/aiUsage';
 import { describeDietaryPreferences } from '@/constants/dietaryPreferences';
 import { describeFitnessGoals, normalizeFitnessGoals } from '@/constants/fitnessGoals';
 import { summarizeMealFeedbackForPrompt } from '@/lib/mealFeedback';
@@ -113,7 +114,7 @@ export async function POST(req){
           role: 'user',
           content: `Create a complete daily meal plan for ${date} with ${prefs.mealsPerDay} meals that respects: fitnessGoals=${JSON.stringify(goalForPrompt)}, preferences=${JSON.stringify(dietForPrompt)}, dislikedFoods (soft avoid)=${JSON.stringify(prefs.dislikedFoods)}, allergies=${JSON.stringify(prefs.allergies)}, mealPrepMode=${JSON.stringify(prefs.mealPrepMode)}, dailyTargets=${JSON.stringify(targetPrompt)}, dislikedMeals=${JSON.stringify(dislikedMeals)}, likedMealsOlderThan14Days=${JSON.stringify(likedMeals)}, recentLikedMealsAvoidRepeat=${JSON.stringify(recentLikedMeals)}. Lean into the preferences wherever possible. Treat dailyTargets as goals to get close to, not exact hard requirements. If dailyTargets.calories is provided, keep the day total close to it. If dailyTargets protein/carbs/fat are provided, keep the day's macros reasonably close while still producing realistic meals. If the user has a cost-conscious preference, favor lower-cost ingredients and budget-friendly meals. If mealPrepMode is true, prefer batch-cook meals that hold up for repeated weekday servings. If mealPrepMode is false, avoid exact repeats from recentLikedMealsAvoidRepeat. Include a realistic AI-estimated costPerServing in USD for every meal. recipeYield is required: it is the number of standard servings made by the full ingredient list, and calories/macros are per serving. Output JSON { meals:[...] } with the required meal fields; no prose. Recipe fields must contain 3-6 numbered cooking steps separated by line breaks so the cook has clear guidance.`,
         };
-        const completion = await openai.chat.completions.create({ model:'gpt-4o-mini', messages:[prompt], response_format:{ type:'json_schema', json_schema: REPLACE_SCHEMA }, temperature:0.6 });
+        const completion = await createAiCompletion(openai, session.user.id, 'meal_replace', { messages:[prompt], response_format:{ type:'json_schema', json_schema: REPLACE_SCHEMA }, temperature:0.6 });
         let content = completion.choices?.[0]?.message?.content ?? '';
         if (content.trim().startsWith('```')) content = content.replace(/^```(?:json)?/i,'').replace(/```$/,'').trim();
         let out; try { out = JSON.parse(content); } catch { return NextResponse.json({ error:'AI parse error' }, { status:502 }); }
@@ -132,7 +133,7 @@ export async function POST(req){
           role: 'user',
           content: `Propose replacement meals for ${date} for these types: ${JSON.stringify(types)}. Keep daily calories roughly consistent with remaining fixed meals: ${JSON.stringify(fixed)}. Respect fitnessGoals=${JSON.stringify(goalForPrompt)}, preferences=${JSON.stringify(dietForPrompt)}, dislikedFoods (soft avoid)=${JSON.stringify(prefs.dislikedFoods)}, allergies=${JSON.stringify(prefs.allergies)}, mealPrepMode=${JSON.stringify(prefs.mealPrepMode)}, dailyTargets=${JSON.stringify(targetPrompt)}, dislikedMeals=${JSON.stringify(dislikedMeals)}, likedMealsOlderThan14Days=${JSON.stringify(likedMeals)}, recentLikedMealsAvoidRepeat=${JSON.stringify(recentLikedMeals)}. Strongly avoid explicitly disliked meals. Treat dailyTargets as goals to get close to, not exact hard requirements. If dailyTargets.calories is provided, keep the rebuilt day close to it. If dailyTargets protein/carbs/fat are provided, use the replacement meals to help the whole day land reasonably near those macro targets. If the user has a cost-conscious preference, favor lower-cost ingredients and budget-friendly meals. If mealPrepMode is true, prefer batch-cook friendly meals that can repeat well. If mealPrepMode is false, avoid exact repeats from recentLikedMealsAvoidRepeat. Include a realistic AI-estimated costPerServing in USD for every meal. recipeYield is required: it is the number of standard servings the full ingredient list makes, and all nutrition is per serving. Output ONLY JSON { meals:[...] } matching schema with exactly one meal per requested type. Recipe fields must contain 3-6 numbered cooking steps separated by line breaks so the cook can follow each meal.`
         };
-        const completion = await openai.chat.completions.create({ model:'gpt-4o-mini', messages:[prompt], response_format:{ type:'json_schema', json_schema: REPLACE_SCHEMA }, temperature:0.5 });
+        const completion = await createAiCompletion(openai, session.user.id, 'meal_replace', { messages:[prompt], response_format:{ type:'json_schema', json_schema: REPLACE_SCHEMA }, temperature:0.5 });
         let content = completion.choices?.[0]?.message?.content ?? '';
         if (content.trim().startsWith('```')) content = content.replace(/^```(?:json)?/i,'').replace(/```$/,'').trim();
         let out; try { out = JSON.parse(content); } catch { return NextResponse.json({ error:'AI parse error' }, { status:502 }); }
@@ -163,6 +164,8 @@ export async function POST(req){
 
     return NextResponse.json({ ok:true, results });
   } catch(err){
+    const usageError = aiUsageErrorResponse(err);
+    if (usageError) return usageError;
     console.error('replace meals error', err);
     const timedOut = err?.name === 'APIConnectionTimeoutError';
     return NextResponse.json(

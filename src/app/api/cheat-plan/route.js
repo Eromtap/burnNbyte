@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import OpenAI from 'openai';
+import { createAiCompletion, aiUsageErrorResponse } from '@/lib/aiUsage';
 import { requireAppApiSession } from '@/lib/auth';
 import prisma from '@/lib/prisma';
 import { deriveNutritionTargets } from '@/lib/nutritionTargets';
@@ -80,8 +81,7 @@ export async function POST(req) {
 
     const profile = await prisma.userProfile.findUnique({ where: { userId: String(session.user.id) } });
 
-    const completion = await openai.chat.completions.create({
-      model: 'gpt-4o-mini',
+    const completion = await createAiCompletion(openai, session.user.id, 'cheat_plan', {
       messages: [
         {
           role: 'user',
@@ -302,6 +302,8 @@ export async function POST(req) {
       },
     });
   } catch (error) {
+    const usageError = aiUsageErrorResponse(error);
+    if (usageError) return usageError;
     console.error('cheat plan failed', error);
     const timedOut = error?.name === 'APIConnectionTimeoutError';
     return NextResponse.json(

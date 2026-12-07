@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import OpenAI from 'openai';
+import { createAiCompletion, aiUsageErrorResponse } from '@/lib/aiUsage';
 import { requireAppApiSession } from '@/lib/auth';
 
 const RECIPE_SCHEMA = {
@@ -122,8 +123,7 @@ export async function POST(req) {
 
     const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY, timeout: 90000, maxRetries: 0 });
     if (!openai.apiKey) throw new Error('Recipe import is not configured.');
-    const completion = await openai.chat.completions.create({
-      model: 'gpt-5.4',
+    const completion = await createAiCompletion(openai, auth.session.user.id, 'recipe_import', {
       temperature: 0.1,
       response_format: { type: 'json_schema', json_schema: RECIPE_SCHEMA },
       messages: [{
@@ -135,6 +135,8 @@ export async function POST(req) {
     const recipe = JSON.parse(content);
     return NextResponse.json({ recipe, sourceUrl: url });
   } catch (error) {
+    const usageError = aiUsageErrorResponse(error);
+    if (usageError) return usageError;
     console.error('mealLibrary import failed', error);
     const message = error?.name === 'AbortError'
       ? 'That recipe site took too long to respond. Try another link or paste the recipe manually.'

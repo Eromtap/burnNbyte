@@ -276,6 +276,11 @@ export default function AdminAccessPageClient() {
 
           <div className="admin-grid">
             <article className="card bn-route-stage">
+              <header className="card-head"><div><h3>AI usage this month</h3><div className="sub">Estimated API cost, including reserved in-flight or uncertain requests.</div></div></header>
+              {lookup.aiUsage ? <p>${(lookup.aiUsage.usedMicros / 1000000).toFixed(2)} of ${(lookup.aiUsage.limitMicros / 1000000).toFixed(2)} · Resets {formatDateTime(lookup.aiUsage.resetsAt)}</p> : <p className="muted">Usage unavailable.</p>}
+            </article>
+
+            <article className="card bn-route-stage">
               <header className="card-head">
                 <div>
                   <h3>Administrator access</h3>

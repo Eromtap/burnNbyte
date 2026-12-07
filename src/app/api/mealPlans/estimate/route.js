@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import OpenAI from "openai";
+import { createAiCompletion, aiUsageErrorResponse } from '@/lib/aiUsage';
 import { requireAppApiSession } from "@/lib/auth";
 
 export const runtime = "nodejs";
@@ -110,8 +111,7 @@ export async function POST(req) {
       content.push({ type: "image_url", image_url: { url: dataUrl } });
     }
 
-    const completion = await openai.chat.completions.create({
-      model: "gpt-5.4",
+    const completion = await createAiCompletion(openai, session.user.id, 'meal_estimate', {
       messages: [{ role: "user", content }],
       response_format: { type: "json_schema", json_schema: ESTIMATE_SCHEMA },
       temperature: 0.2,
@@ -125,6 +125,8 @@ export async function POST(req) {
     const parsed = JSON.parse(raw);
     return NextResponse.json(parsed);
   } catch (err) {
+    const usageError = aiUsageErrorResponse(err);
+    if (usageError) return usageError;
     console.error("mealPlans/estimate POST failed", err);
     const timedOut = err?.name === "APIConnectionTimeoutError";
     return NextResponse.json(

@@ -1,6 +1,7 @@
 // src/app/api/generateWorkout/route.js
 import { NextResponse } from "next/server";
 import OpenAI from "openai";
+import { createAiCompletion, aiUsageErrorResponse } from '@/lib/aiUsage';
 import { requireAppApiSession } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { describeFitnessGoals, normalizeFitnessGoals } from "@/constants/fitnessGoals";
@@ -55,6 +56,8 @@ class WorkoutGenerationError extends Error {
 }
 
 function generationErrorResponse(error, fallbackMessage) {
+  const usageError = aiUsageErrorResponse(error);
+  if (usageError) return usageError;
   if (error?.name === "APIConnectionTimeoutError") {
     return NextResponse.json(
       { error: "Workout generation timed out. Please try again." },
@@ -179,9 +182,8 @@ function workoutHasUsableInstructions(workout) {
   return detailedCount >= 3;
 }
 
-async function generateStructuredWorkouts(messages) {
-  const completion = await openai.chat.completions.create({
-    model: process.env.OPENAI_WORKOUT_MODEL || "gpt-5.4",
+async function generateStructuredWorkouts(userId, messages) {
+  const completion = await createAiCompletion(openai, userId, 'generate_workout', {
     messages,
     response_format: { type: "json_schema", json_schema: WORKOUT_SCHEMA },
     temperature: 0.7,
@@ -399,7 +401,7 @@ export async function POST(req) {
 
     let ai;
     try {
-      ai = await generateStructuredWorkouts([prompt]);
+      ai = await generateStructuredWorkouts(session.user.id, [prompt]);
     } catch (err) {
       logGenerationError("initial request", err);
       return generationErrorResponse(err);
@@ -430,7 +432,7 @@ export async function POST(req) {
       };
 
       try {
-        ai = await generateStructuredWorkouts([prompt, repairPrompt]);
+        ai = await generateStructuredWorkouts(session.user.id, [prompt, repairPrompt]);
       } catch (err) {
         logGenerationError("repair request", err);
         return generationErrorResponse(err, "Failed to finalize the workout instructions. Please try again.");

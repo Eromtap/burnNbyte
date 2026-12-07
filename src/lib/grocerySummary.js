@@ -1,5 +1,6 @@
 import OpenAI from 'openai';
 import prisma from '@/lib/prisma';
+import { createAiCompletion } from '@/lib/aiUsage';
 
 function toUTCDateFromYMD(ymd) {
   const [year, month, day] = String(ymd || '').slice(0, 10).split('-').map(Number);
@@ -115,9 +116,7 @@ export async function refreshStoreSummary({ userId, weekStart, unitSystem = 'imp
   const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY, timeout: 45000, maxRetries: 0 });
   if (!openai.apiKey) throw new Error('Missing OPENAI_API_KEY server env var');
 
-  const completion = await openai.chat.completions.create({
-    // Grocery aggregation is structured extraction/arithmetic, not recipe creation.
-    model: 'gpt-4o-mini',
+  const completion = await createAiCompletion(openai, userId, 'grocery_refresh', {
     max_completion_tokens: 2500,
     messages: [{
       role: 'user',

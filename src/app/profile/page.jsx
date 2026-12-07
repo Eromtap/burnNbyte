@@ -2,6 +2,7 @@ import { requireAppSession } from "@/lib/auth";
 import ProfileForm from "@/components/ProfileForm";
 import { getSessionUserProfile } from "@/lib/auth";
 import ThemePreferencesCard from "@/components/ThemePreferencesCard";
+import AiUsageCard from "@/components/AiUsageCard";
 import { redirect } from "next/navigation";
 import StripeBillingButton from "@/components/StripeBillingButton";
 import prisma from "@/lib/prisma";
@@ -29,6 +30,7 @@ export default async function ProfilePage(){
         </section>
 
         <ThemePreferencesCard />
+        <AiUsageCard />
 
         <article className="card bn-route-stage">
           <header className="card-head"><div><h3>Privacy and terms</h3><div className="sub">How your information is handled and how to request deletion.</div></div></header>

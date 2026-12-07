@@ -1,5 +1,6 @@
 import { after, NextResponse } from "next/server";
 import OpenAI from "openai";
+import { createAiCompletion, aiUsageErrorResponse } from '@/lib/aiUsage';
 import { requireAppApiSession } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { describeDietaryPreferences } from "@/constants/dietaryPreferences";
@@ -232,8 +233,7 @@ export async function POST(req) {
       ],
     };
 
-    const completion = await openai.chat.completions.create({
-      model: "gpt-4o-mini",
+    const completion = await createAiCompletion(openai, session.user.id, 'pantry_generate_meal_plan', {
       messages: [prompt],
       response_format: { type: "json_schema", json_schema: MEALPLAN_SCHEMA },
       temperature: 0.4,
@@ -315,6 +315,8 @@ export async function POST(req) {
 
     return NextResponse.json({ ok: true, count: saved.length, dates: targetDates, sourcingMode });
   } catch (error) {
+    const usageError = aiUsageErrorResponse(error);
+    if (usageError) return usageError;
     console.error("pantry/generateMealPlan error:", error);
     const timedOut = error?.name === 'APIConnectionTimeoutError';
     return NextResponse.json(

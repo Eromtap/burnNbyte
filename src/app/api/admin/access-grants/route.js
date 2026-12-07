@@ -4,6 +4,7 @@ import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import prisma from "@/lib/prisma";
 import { isAdminSession } from "@/lib/auth";
 import { getUserAppAccess } from "@/lib/access";
+import { getAiUsageSummary } from "@/lib/aiUsage";
 
 function unauthorized() {
   return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -81,15 +82,16 @@ export async function GET(req) {
     return NextResponse.json({ error: "User not found" }, { status: 404 });
   }
 
-  const [grants, access] = await Promise.all([
+  const [grants, access, aiUsage] = await Promise.all([
     prisma.userAccessGrant.findMany({
       where: { userId: user.id },
       orderBy: [{ createdAt: "desc" }],
     }),
     getUserAppAccess(user.id),
+    getAiUsageSummary(user.id),
   ]);
 
-  return NextResponse.json({ user, access, grants }, { status: 200 });
+  return NextResponse.json({ user, access, grants, aiUsage }, { status: 200 });
 }
 
 export async function POST(req) {
