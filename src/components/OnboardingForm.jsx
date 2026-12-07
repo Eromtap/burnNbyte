@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { signOut } from '@/lib/signOut';
 import Image from 'next/image';
@@ -17,13 +17,15 @@ import Step5 from './onboardingSteps/Step5';
 const steps = { 1: Step1, 2: Step2, 3: Step3, 4: Step4, 5: Step5 };
 const STEP_META = {
   1: { label: 'Goal', detail: 'Choose your direction' },
-  2: { label: 'Baseline', detail: 'Set your starting point' },
+  2: { label: 'About you', detail: 'A little about you' },
   3: { label: 'Training', detail: 'Build around your week' },
   4: { label: 'Food', detail: 'Set food preferences' },
-  5: { label: 'Review', detail: 'Review and build' },
+  5: { label: 'Review', detail: 'Make it yours' },
 };
 const DAY_CODES = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
 const EMPTY_BUILD_STATE = { phase: 'idle', workouts: 'idle', meals: 'idle' };
+const PARTS = { 1: 1, 2: 4, 3: 2, 4: 3, 5: 1 };
+const PART_FIELDS = { 1: [['fitnessGoal']], 2: [['firstName', 'lastName'], ['birthday', 'gender'], ['heightFt', 'heightIn', 'weight', 'goalWeight'], ['activityLevel']], 3: [['workoutDays', 'workoutDuration'], ['equipmentAccess']], 4: [['mealsPerDay'], [], []] };
 
 function splitAccountName(name) {
   const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
@@ -93,21 +95,25 @@ async function requestJson(url, body) {
   return data;
 }
 
-export default function OnboardingForm() {
+export default function OnboardingForm({ preview = false }) {
   const { data: session, status } = useSession();
   const { step } = useParams();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { formData, updateForm } = useOnboarding();
   const currentStep = Number(step);
   const StepComponent = steps[currentStep];
+  const requestedPart = Number(searchParams.get('part') || 0);
+  const part = Number.isInteger(requestedPart) ? Math.max(0, Math.min(requestedPart, (PARTS[currentStep] || 1) - 1)) : 0;
   const [draftReady, setDraftReady] = useState(false);
   const [stepErrors, setStepErrors] = useState({});
   const [submitError, setSubmitError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [previewComplete, setPreviewComplete] = useState(false);
   const [buildState, setBuildState] = useState(EMPTY_BUILD_STATE);
   const profileSavedRef = useRef(false);
-  const progress = Math.round((currentStep / 5) * 100);
+  const progress = Math.round(((currentStep - 1 + (part + 1) / (PARTS[currentStep] || 1)) / 5) * 100);
   const currentMeta = STEP_META[currentStep] || STEP_META[1];
   const draftKey = useMemo(() => {
     const identity = session?.user?.id || session?.user?.email;
@@ -116,6 +122,11 @@ export default function OnboardingForm() {
 
   useEffect(() => {
     if (status !== 'authenticated' || !draftKey || draftReady) return;
+    if (preview) {
+      updateForm(splitAccountName(session?.user?.name));
+      setDraftReady(true);
+      return;
+    }
     let restored = false;
     try {
       const saved = window.localStorage.getItem(draftKey);
@@ -138,12 +149,12 @@ export default function OnboardingForm() {
       updateForm(splitAccountName(session?.user?.name));
     }
     setDraftReady(true);
-  }, [draftKey, draftReady, formData.firstName, formData.lastName, session?.user?.name, status, updateForm]);
+  }, [draftKey, draftReady, formData.firstName, formData.lastName, preview, session?.user?.name, status, updateForm]);
 
   useEffect(() => {
-    if (!draftReady || !draftKey || profileSavedRef.current) return;
+    if (preview || !draftReady || !draftKey || profileSavedRef.current) return;
     window.localStorage.setItem(draftKey, JSON.stringify(formData));
-  }, [draftKey, draftReady, formData]);
+  }, [draftKey, draftReady, formData, preview]);
 
   useEffect(() => {
     if (status === 'unauthenticated') {
@@ -151,6 +162,7 @@ export default function OnboardingForm() {
       return;
     }
     if (status !== 'authenticated') return;
+    if (preview) return;
     let active = true;
     const checkRedirect = async () => {
       const response = await fetch('/api/user/profile', { cache: 'no-store' });
@@ -160,13 +172,30 @@ export default function OnboardingForm() {
     };
     checkRedirect();
     return () => { active = false; };
-  }, [router, status]);
+  }, [router, status, preview]);
 
-  const goToStep = (nextStep) => {
+  const stepUrl = (nextStep, nextPart = 0) => `${preview ? '/admin/onboarding-preview' : '/onboarding'}/${nextStep}${nextPart ? `?part=${nextPart}` : ''}`;
+  const goToStep = (nextStep, nextPart = 0) => {
     setStepErrors({});
     setSubmitError('');
-    router.push(`/onboarding/${nextStep}`);
+    router.push(stepUrl(nextStep, nextPart));
+    window.scrollTo({ top: 0, behavior: 'instant' });
   };
+
+  const goBack = () => {
+    if (part > 0) goToStep(currentStep, part - 1);
+    else if (currentStep > 1) goToStep(currentStep - 1, PARTS[currentStep - 1] - 1);
+  };
+
+  const findInvalidPart = (stepNumber, errors) => (PART_FIELDS[stepNumber] || []).findIndex((fields) => fields.some((field) => errors[field]));
+
+  useEffect(() => {
+    if (!Object.keys(stepErrors).length) return;
+    const frame = window.requestAnimationFrame(() => {
+      document.querySelector('.onboard-native-form [aria-invalid="true"], .onboard-native-form [data-onboard-invalid="true"] button')?.focus();
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [stepErrors, currentStep, part]);
 
   const focusFirstError = () => {
     window.requestAnimationFrame(() => {
@@ -236,6 +265,7 @@ export default function OnboardingForm() {
   };
 
   const completeOnboarding = async () => {
+    if (preview) { setPreviewComplete(true); return; }
     setSubmitting(true);
     setSubmitError('');
     try {
@@ -258,11 +288,12 @@ export default function OnboardingForm() {
       if (Object.keys(errors).length) {
         setStepErrors(errors);
         setSubmitError('Finish the highlighted details before saving your setup.');
-        router.push(`/onboarding/${stepNumber}`);
+        router.push(stepUrl(stepNumber, Math.max(0, findInvalidPart(stepNumber, errors))));
         focusFirstError();
         return;
       }
     }
+    if (preview) { setPreviewComplete(true); return; }
     setSubmitting(true);
     setSubmitError('');
     try {
@@ -293,13 +324,15 @@ export default function OnboardingForm() {
     event.preventDefault();
     if (submitting) return;
     if (currentStep < 5) {
-      const errors = validateStep(currentStep, formData);
+      const allErrors = validateStep(currentStep, formData);
+      const errors = Object.fromEntries(Object.entries(allErrors).filter(([field]) => (PART_FIELDS[currentStep]?.[part] || []).includes(field)));
       setStepErrors(errors);
       if (Object.keys(errors).length) {
         focusFirstError();
         return;
       }
-      goToStep(currentStep + 1);
+      if (part + 1 < PARTS[currentStep]) goToStep(currentStep, part + 1);
+      else goToStep(currentStep + 1);
       return;
     }
     for (const stepNumber of [1, 2, 3, 4]) {
@@ -307,7 +340,7 @@ export default function OnboardingForm() {
       if (Object.keys(errors).length) {
         setStepErrors(errors);
         setSubmitError('Finish the highlighted details before building your first week.');
-        router.push(`/onboarding/${stepNumber}`);
+        router.push(stepUrl(stepNumber, Math.max(0, findInvalidPart(stepNumber, errors))));
         focusFirstError();
         return;
       }
@@ -345,18 +378,19 @@ export default function OnboardingForm() {
             <Image src="/logo.png" alt="" width={42} height={42} priority />
             <div><strong>burnNbyte</strong><span>Fuel smart. Train hard.</span></div>
           </div>
-          <button type="button" className="btn btn-outline" onClick={logOut} disabled={loggingOut || submitting}>
+          {preview ? <a href="/admin/access" className="btn btn-outline">Exit preview</a> : <button type="button" className="btn btn-outline" onClick={logOut} disabled={loggingOut || submitting}>
             {loggingOut ? 'Logging out…' : 'Log out'}
-          </button>
+          </button>}
         </header>
 
         <section className="onboard-native-frame">
+          {preview && <div className="onboard-preview-notice" role="status">Admin preview · Your answers and plans won’t be saved.</div>}
           <div className="onboard-native-progress">
             <div className="onboard-native-progress-head">
-              <div><span>YOUR FIRST WEEK</span><strong>{currentMeta.detail}</strong></div>
+              <div><span>YOUR SETUP</span><strong>{currentMeta.detail}</strong></div>
               <b>{progress}%</b>
             </div>
-            <div className="onboard-native-progress-rail" aria-label={`Step ${currentStep} of 5`}>
+            <div className="onboard-native-progress-rail" aria-label={`Section ${currentStep} of 5`}>
               {[1, 2, 3, 4, 5].map((item) => <span key={item} className={item <= currentStep ? 'active' : ''} />)}
             </div>
             <div className="onboard-native-progress-labels">
@@ -367,8 +401,9 @@ export default function OnboardingForm() {
           </div>
 
           <form className="form onboard-form onboard-native-form" onSubmit={onSubmitNext} noValidate aria-busy={submitting || loggingOut}>
+            {previewComplete ? <section className="onboard-preview-complete"><h2>Preview complete</h2><p>Your profile and plans were not changed.</p><a className="btn btn-primary" href="/admin/access">Back to admin</a></section> : <>
             {StepComponent ? (
-              <StepComponent formData={formData} updateForm={updateForm} errors={stepErrors} onEdit={goToStep} buildState={buildState} />
+              <StepComponent formData={formData} updateForm={updateForm} errors={stepErrors} onEdit={goToStep} buildState={buildState} part={part} />
             ) : <p className="muted">Loading...</p>}
 
             {submitError ? <div className="alert alert-error onboard-submit-error" role="alert">{submitError}</div> : null}
@@ -377,7 +412,7 @@ export default function OnboardingForm() {
               {buildState.phase === 'partial' ? (
                 <button type="button" className="btn btn-secondary" onClick={() => router.replace('/?onboarding=partial')} disabled={submitting}>Continue to dashboard</button>
               ) : (
-                <button type="button" onClick={() => goToStep(Math.max(1, currentStep - 1))} className="btn btn-secondary" disabled={currentStep === 1 || submitting}>
+                <button type="button" onClick={goBack} className="btn btn-secondary" disabled={(currentStep === 1 && part === 0) || submitting}>
                   <ArrowLeft size={17} aria-hidden /> Back
                 </button>
               )}
@@ -392,6 +427,7 @@ export default function OnboardingForm() {
                 {!submitting && currentStep < 5 ? <ArrowRight size={17} aria-hidden /> : null}
               </button>
             </div>
+            </>}
           </form>
         </section>
 

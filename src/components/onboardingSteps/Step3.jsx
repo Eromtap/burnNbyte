@@ -10,7 +10,7 @@ const ALL_DAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
 const DAY_LABEL = { SUN: 'Sun', MON: 'Mon', TUE: 'Tue', WED: 'Wed', THU: 'Thu', FRI: 'Fri', SAT: 'Sat' };
 const DURATIONS = [20, 30, 45, 60, 75];
 
-export default function Step3({ formData, updateForm, errors = {} }) {
+export default function Step3({ formData, updateForm, errors = {}, part = 0 }) {
   const workoutDays = Array.isArray(formData.workoutDays) ? formData.workoutDays : [];
   const equipmentAccess = Array.isArray(formData.equipmentAccess) ? formData.equipmentAccess : [];
   const [customEquipment, setCustomEquipment] = useState('');
@@ -40,9 +40,10 @@ export default function Step3({ formData, updateForm, errors = {} }) {
     <StepLayout
       stepNumber={3}
       totalSteps={5}
-      title="Build around your real week"
-      description="Choose a schedule and equipment setup you can consistently use."
+      title={part === 0 ? 'What does your workout week look like?' : 'Where do you like to work out?'}
+      description={part === 0 ? 'Choose the days and time that fit your life. You can change them later.' : 'Select the equipment you can use, so your workouts fit your setup.'}
     >
+      {part === 0 && <>
       <fieldset className="onboard-fieldset">
         <legend>Days you can usually train</legend>
         <div className="days-grid onboard-days" data-onboard-invalid={Boolean(errors.workoutDays)} aria-describedby={errors.workoutDays ? 'workout-days-error' : undefined}>
@@ -70,7 +71,9 @@ export default function Step3({ formData, updateForm, errors = {} }) {
         </div>
         <FieldError id="duration-error">{errors.workoutDuration}</FieldError>
       </fieldset>
+      </>}
 
+      {part === 1 && <>
       <div className="onboard-section">
         <div className="onboard-section-head">
           <div>
@@ -122,6 +125,7 @@ export default function Step3({ formData, updateForm, errors = {} }) {
         </select>
         <small className="onboard-field-help">Choose Automatic when you want burnNbyte to match the split to your schedule.</small>
       </label>
+      </>}
     </StepLayout>
   );
 }
