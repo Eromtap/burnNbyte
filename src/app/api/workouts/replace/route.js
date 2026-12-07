@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import OpenAI from 'openai';
+import { createAiCompletion, aiUsageErrorResponse } from '@/lib/aiUsage';
 import { requireAppApiSession } from '@/lib/auth';
 import prisma from '@/lib/prisma';
 
@@ -47,8 +48,7 @@ export async function POST(req) {
     const profile = await prisma.userProfile.findUnique({
       where: { userId: auth.session.user.id },
     });
-    const completion = await openai.chat.completions.create({
-      model: process.env.OPENAI_WORKOUT_MODEL || 'gpt-4o-mini',
+    const completion = await createAiCompletion(openai, auth.session.user.id, 'workout_replace', {
       temperature: 0.6,
       messages: [{
         role: 'user',
@@ -73,6 +73,8 @@ export async function POST(req) {
     });
     return NextResponse.json({ workout: updatedWorkout });
   } catch (error) {
+    const usageError = aiUsageErrorResponse(error);
+    if (usageError) return usageError;
     console.error('workout replacement failed', error);
     return NextResponse.json({ error: 'Unable to create a replacement workout right now.' }, { status: 500 });
   }

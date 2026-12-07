@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { requireAppApiSession } from '@/lib/auth';
 import prisma from '@/lib/prisma';
 import OpenAI from 'openai';
+import { createAiCompletion, aiUsageErrorResponse } from '@/lib/aiUsage';
 import { randomUUID } from 'crypto';
 
 function startOfTodayUTC() {
@@ -227,8 +228,7 @@ export async function POST(req) {
       content: `You are a grocery planner. Given a list of ingredient lines from recipes for the next 7 days, combine like items, parse quantities, and output a consolidated shopping list using real-world store purchase units. Respect the requested unit system (${unitSystem}).\n\nInput lines (one per entry):\n${rawLines.map((l) => `- ${l}`).join('\n')}\n\nGuidelines:\n- Combine duplicate items (e.g., multiple entries of 'eggs' -> total egg count; use 'dozen' in ${unitSystem === 'imperial' ? 'imperial' : 'metric'} region where appropriate).\n- Convert kitchen measures to store-ready packages:\n  - Dry goods like rice/flour -> pounds or kilogram bags (choose typical size, e.g., 1 lb or 2 lb in imperial; 500 g or 1 kg in metric).\n  - Liquids like milk/broth/oil -> bottles/cartons with common sizes (e.g., 1 qt / 1 L).\n  - Spices/herbs -> small jars or bunches.\n- For eggs, prefer counts/dozen (e.g., 1 dozen = 12 eggs).\n- Round sensibly up to whole packages needed.\n- Keep names generic (e.g., 'brown rice' if specified, else 'rice').\n- Respond ONLY with JSON matching the schema (no prose).`,
     };
 
-    const completion = await openai.chat.completions.create({
-      model: 'gpt-5.4',
+    const completion = await createAiCompletion(openai, session.user.id, 'groceries', {
       messages: [prompt],
       response_format: { type: 'json_schema', json_schema: SHOP_SCHEMA },
       temperature: 0.2,
@@ -276,6 +276,8 @@ export async function POST(req) {
 
     return NextResponse.json({ start, end, unitSystem, items: normalizedItems, note: out.note, cached: false });
   } catch (err) {
+    const usageError = aiUsageErrorResponse(err);
+    if (usageError) return usageError;
     console.error('groceries POST failed', err);
     const timedOut = err?.name === 'APIConnectionTimeoutError';
     return NextResponse.json(

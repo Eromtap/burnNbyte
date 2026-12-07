@@ -261,7 +261,8 @@ export default function OnboardingForm({ preview = false }) {
       return;
     }
     const failed = [next.workouts === 'failed' ? 'workouts' : null, next.meals === 'failed' ? 'meals' : null].filter(Boolean).join(' and ');
-    setSubmitError(`Your profile is saved, but we could not finish ${failed}. You can retry without re-entering anything.`);
+    const reason = results.find((result) => result.status === 'rejected' && /AI planning allowance|AI requests/i.test(result.reason?.message || ''));
+    setSubmitError(reason ? `Your profile is saved, but we could not finish ${failed}. ${reason.reason.message}` : `Your profile is saved, but we could not finish ${failed}. You can retry without re-entering anything.`);
   };
 
   const completeOnboarding = async () => {

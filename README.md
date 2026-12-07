@@ -38,6 +38,16 @@ Current access rules:
 - Specific users can be comped through the admin access UI.
 - Admin users bypass app-access enforcement automatically.
 
+### AI usage limits
+
+All text and image-understanding generation uses GPT-5.4; OpenAI's moderation model is still used for safety checks. AI requests are metered by account, including automatic grocery refreshes. By default users have an estimated $3 USD allowance per UTC calendar month and admins have $10. Profile shows the percentage used and reset date; Admin access shows an account's estimated cost.
+
+The model, token prices, default limits, and request caps live together in `src/lib/aiConfig.cjs`. Change the model and its prices together, and verify that a replacement model supports the existing image inputs, structured outputs, and request parameters. You can override the monthly and burst limits per deployment with `AI_MONTHLY_LIMIT_USD`, `AI_ADMIN_MONTHLY_LIMIT_USD`, `AI_ACTIONS_PER_10_MINUTES`, and `AI_MAX_CONCURRENT_REQUESTS`; defaults are 3, 10, 10, and 2 respectively. There is no per-user override. Image input reservations are estimates. Charges from the provider may differ, and a request with an uncertain outcome keeps its reservation so costs are not silently missed. Reservations mean that a large request can be denied before the displayed allowance reaches 100%.
+
+Deploy the `20261207120000_add_ai_usage` database migration before deploying the code that uses it. Prisma client generation is required when installing or updating dependencies. Normal food and workout tracking remains available when AI requests are limited; automatic grocery refreshes can be skipped until the allowance resets.
+
+On December 7, 2026, a synthetic GPT-5.4 test generated seven days of three meals plus four workouts for approximately $0.0791 in model charges ($0.0597 meals, $0.0194 workouts). This used representative prompts rather than the full application workflow; grocery refreshes, retries, images, larger profiles, and other actions add cost.
+
 Manual full-access grants are managed through the internal admin page and stored in the database.
 
 ## Useful Commands

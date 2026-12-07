@@ -3,6 +3,7 @@ import { requireAppApiSession } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { refreshStoreSummariesForDates } from '@/lib/grocerySummary';
 import OpenAI from "openai";
+import { createAiCompletion, aiUsageErrorResponse } from '@/lib/aiUsage';
 
 export const runtime = "nodejs";
 
@@ -108,8 +109,7 @@ export async function POST(req) {
       ]
     };
 
-    const completion = await openai.chat.completions.create({
-      model: "gpt-5.4",
+    const completion = await createAiCompletion(openai, session.user.id, 'meal_photo', {
       messages: [prompt],
       response_format: { type: "json_schema", json_schema: MEAL_SCHEMA },
       temperature: 0.3
@@ -192,6 +192,8 @@ export async function POST(req) {
 
     return NextResponse.json({ ...parsed, type, date: baseUtc, mealId: result.meal.id });
   } catch (err) {
+    const usageError = aiUsageErrorResponse(err);
+    if (usageError) return usageError;
     console.error("mealPlans/photo POST failed", err);
     const timedOut = err?.name === "APIConnectionTimeoutError";
     return NextResponse.json(

@@ -71,8 +71,28 @@ model User {
   subscriptionEvents       SubscriptionEvent[]
   emailVerificationTokens  EmailVerificationToken[]
   passwordResetTokens      PasswordResetToken[]
+  aiUsageEvents            AiUsageEvent[]
 
   @@index([createdAt])
+}
+
+model AiUsageEvent {
+  id                String   @id @default(cuid())
+  userId            String
+  feature           String
+  model             String
+  status            String   @default("pending")
+  reservedMicros    Int
+  costMicros        Int?
+  inputTokens       Int?
+  outputTokens      Int?
+  cachedInputTokens Int?
+  createdAt         DateTime @default(now())
+  completedAt       DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
 }
 
 model EmailVerificationToken {
