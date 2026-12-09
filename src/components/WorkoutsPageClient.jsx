@@ -247,10 +247,6 @@ export default function WorkoutsPageClient({
               )}
             </div>
           )}
-          <ManualWorkoutLog initialDate={selectedISO} onSaved={(log) => {
-            const date = log?.performedDate ? new Date(log.performedDate).toISOString().slice(0, 10) : null;
-            if (date === selectedDateRef.current) setManualLogs((current) => [log, ...current.filter((item) => item.id !== log.id)]);
-          }} />
           </details>
         </article>
 
@@ -263,6 +259,10 @@ export default function WorkoutsPageClient({
               </div>
               <ChevronDown size={20} aria-hidden="true" />
             </summary>
+            <ManualWorkoutLog initialDate={selectedISO} onSaved={(log) => {
+              const date = log?.performedDate ? new Date(log.performedDate).toISOString().slice(0, 10) : null;
+              if (date === selectedDateRef.current) setManualLogs((current) => [log, ...current.filter((item) => item.id !== log.id)]);
+            }} />
             {loadError ? <div className="list-row"><span className="muted">{loadError}</span></div> : loggedExercises.length > 0 ? (
               <ul className="list">
                 {loggedExercises.map((log) => (

@@ -8697,7 +8697,7 @@ body::before{
 .complete-exercise-dialog{position:fixed;inset:0;margin:auto;box-sizing:border-box;width:min(480px, calc(100% - 32px));max-height:calc(100dvh - 32px);overflow:auto;padding:18px;border:1px solid color-mix(in oklab, var(--elev) 60%, transparent);border-radius:18px;background:var(--surface);color:var(--text);box-shadow:var(--shadow)}
 .complete-exercise-dialog::backdrop{background:color-mix(in oklab, black 68%, transparent);backdrop-filter:blur(2px)}
 .complete-exercise-dialog summary{cursor:pointer}
-#session .session-disclosure>.manual-workout-log{margin-top:20px}
+#exercise-log .session-disclosure>.manual-workout-log{margin-bottom:20px}
 .manual-workout-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .manual-workout-form>p{font-size:.8rem;line-height:1.5}
 .manual-workout-form>button{justify-self:start}
