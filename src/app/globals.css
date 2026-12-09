@@ -8686,6 +8686,16 @@ body::before{
 }
 
 /* A small set of raised surfaces separates actions from the page background. */
+.manual-workout-form{gap:16px;margin-top:20px}
+.manual-session-logs{margin:18px 0}
+#session>.manual-workout-log{margin-top:20px}
+.manual-workout-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.manual-workout-form>p{font-size:.8rem;line-height:1.5}
+.manual-workout-form>button{justify-self:start}
+@media (max-width:560px){
+  .manual-workout-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .manual-workout-form>button{width:100%;justify-content:center}
+}
 #app.bn-app{
   background:radial-gradient(ellipse at 75% 0%,color-mix(in oklab,var(--accent) 9%,transparent),transparent 42%),var(--bg);
 }

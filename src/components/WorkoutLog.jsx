@@ -1,6 +1,7 @@
 'use client';
 
 import MobileDisclosure from '@/components/MobileDisclosure';
+import manualWorkout from '@/lib/manualWorkout.cjs';
 
 function formatDate(value) {
   const date = new Date(value);
@@ -17,6 +18,9 @@ function formatDuration(minutes) {
 }
 
 function formatExerciseLog(log) {
+  if (log.performedDate || log.isManual) {
+    return manualWorkout.formatManualExercise(log);
+  }
   if (log.type === 'weighted') {
     const volume = [log.sets && `${log.sets} sets`, log.reps && `${log.reps} reps`].filter(Boolean).join(' × ');
     const weight = log.weight != null ? `${log.weight} lb` : '';
@@ -66,10 +70,10 @@ export default function WorkoutLog({ sessions = [] }) {
                       <span>
                         <strong>{session.name}</strong>
                         <small className="workout-log-date">
-                          {formatDate(session.completedAt || session.date)} · {logs.length} logged item{logs.length === 1 ? '' : 's'} · {session.isCompleted ? 'Completed' : 'Not completed'}
+                          {formatDate(session.date)} · {logs.length} logged item{logs.length === 1 ? '' : 's'}{session.isManual ? '' : ` · ${session.isCompleted ? 'Completed' : 'Not completed'}`}
                         </small>
                       </span>
-                      <span className="mobile-disclosure-meta">{session.duration || 0} min</span>
+                      {session.duration > 0 && <span className="mobile-disclosure-meta">{session.duration} min</span>}
                     </>
                   )}
                 >
@@ -80,7 +84,7 @@ export default function WorkoutLog({ sessions = [] }) {
                       {logs.map((log) => (
                         <li key={log.id} className="list-row">
                           <span>{log.exerciseName}</span>
-                          <span className="muted">{formatExerciseLog(log)}</span>
+                          <span className="muted">{formatExerciseLog(session.isManual ? { ...log, isManual: true } : log)}</span>
                         </li>
                       ))}
                     </ul>

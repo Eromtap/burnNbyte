@@ -246,6 +246,8 @@ model ExerciseLog {
   sets         Int?
   distance     Float?
   pace         Float?
+  performedDate DateTime?
+  durationMinutes Float?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
@@ -254,6 +256,7 @@ model ExerciseLog {
   workout Workout? @relation(fields: [workoutId], references: [id], onDelete: Cascade)
 
   @@index([userId, exerciseName, createdAt])
+  @@index([userId, performedDate])
 }
 
 // MealPlan - nutrition plans

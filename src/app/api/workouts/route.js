@@ -2,6 +2,7 @@
 import { NextResponse } from 'next/server';
 import { requireAppApiSession } from '@/lib/auth';
 import prisma from "@/lib/prisma";
+import { getManualWorkoutLogs } from '@/lib/manualWorkoutLogs';
 
 function toUTCDateFromLocalYMD(ymd) {
   const [y, m, d] = String(ymd || '').split('-').map(Number);
@@ -38,9 +39,10 @@ export async function GET(req) {
 
   if (date) {
     const baseUtc = toUTCDateFromLocalYMD(date);
-    const workout = await prisma.workout.findFirst({
-      where: { userId, date: baseUtc },
-    });
+    const [workout, manualLogs] = await Promise.all([
+      prisma.workout.findFirst({ where: { userId, date: baseUtc } }),
+      getManualWorkoutLogs(userId, baseUtc),
+    ]);
     const exerciseLogs = workout
       ? await prisma.exerciseLog.findMany({
           where: { workoutId: workout.id, userId },
@@ -51,6 +53,7 @@ export async function GET(req) {
     return NextResponse.json({
       workout,
       exerciseLogs,
+      manualLogs,
       exerciseSuggestions: workout ? extractExerciseSuggestions(workout.instructions) : [],
     });
   }

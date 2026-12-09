@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import DateStrip from '@/components/DateStrip';
 import ExerciseLogPanel from '@/components/ExerciseLogPanel';
 import GenerateWorkout from '@/components/GenerateWorkout';
@@ -8,6 +8,8 @@ import WorkoutCompletionToggle from '@/components/WorkoutCompletionToggle';
 import MobileDisclosure from '@/components/MobileDisclosure';
 import ReplaceExerciseButton from '@/components/ReplaceExerciseButton';
 import ReplaceWorkoutButton from '@/components/ReplaceWorkoutButton';
+import ManualWorkoutLog from '@/components/ManualWorkoutLog';
+import manualWorkout from '@/lib/manualWorkout.cjs';
 
 function toYMDLocal(d){
   const x = new Date(d);
@@ -67,10 +69,14 @@ export default function WorkoutsPageClient({
   initialSelectedISO,
   initialWorkout = null,
   initialExerciseLogs = [],
+  initialManualLogs = [],
 }){
   const [selectedISO, setSelectedISO] = useState(initialSelectedISO);
+  const selectedDateRef = useRef(initialSelectedISO);
+  const requestRef = useRef(0);
   const [workout, setWorkout] = useState(initialWorkout);
   const [exerciseLogs, setExerciseLogs] = useState(Array.isArray(initialExerciseLogs) ? initialExerciseLogs : []);
+  const [manualLogs, setManualLogs] = useState(Array.isArray(initialManualLogs) ? initialManualLogs : []);
   const [exerciseSuggestions, setExerciseSuggestions] = useState(
     initialWorkout ? extractExerciseSuggestions(initialWorkout.instructions) : []
   );
@@ -83,6 +89,7 @@ export default function WorkoutsPageClient({
 
   async function loadDay(nextISO){
     if (!nextISO || nextISO === selectedISO) return;
+    const requestId = ++requestRef.current;
     setLoadingDay(true);
     setLoadError(null);
     try {
@@ -91,19 +98,22 @@ export default function WorkoutsPageClient({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data?.error || 'Failed to load workout');
+      if (requestId !== requestRef.current) return;
       syncUrl(nextISO);
+      selectedDateRef.current = nextISO;
       setSelectedISO(nextISO);
       setWorkout(data?.workout || null);
       setExerciseLogs(Array.isArray(data?.exerciseLogs) ? data.exerciseLogs : []);
+      setManualLogs(Array.isArray(data?.manualLogs) ? data.manualLogs : []);
       setExerciseSuggestions(
         Array.isArray(data?.exerciseSuggestions)
           ? data.exerciseSuggestions
           : extractExerciseSuggestions(data?.workout?.instructions)
       );
     } catch (err) {
-      setLoadError(err?.message || 'Failed to load workout');
+      if (requestId === requestRef.current) setLoadError(err?.message || 'Failed to load workout');
     } finally {
-      setLoadingDay(false);
+      if (requestId === requestRef.current) setLoadingDay(false);
     }
   }
 
@@ -113,25 +123,29 @@ export default function WorkoutsPageClient({
   }
 
   async function refreshSelectedDay(){
+    const requestId = ++requestRef.current;
+    const date = selectedDateRef.current;
     setLoadingDay(true);
     setLoadError(null);
     try {
-      const res = await fetch(`/api/workouts?date=${encodeURIComponent(selectedISO)}`, {
+      const res = await fetch(`/api/workouts?date=${encodeURIComponent(date)}`, {
         credentials: 'same-origin',
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data?.error || 'Failed to load workout');
+      if (requestId !== requestRef.current) return;
       setWorkout(data?.workout || null);
       setExerciseLogs(Array.isArray(data?.exerciseLogs) ? data.exerciseLogs : []);
+      setManualLogs(Array.isArray(data?.manualLogs) ? data.manualLogs : []);
       setExerciseSuggestions(
         Array.isArray(data?.exerciseSuggestions)
           ? data.exerciseSuggestions
           : extractExerciseSuggestions(data?.workout?.instructions)
       );
     } catch (err) {
-      setLoadError(err?.message || 'Failed to load workout');
+      if (requestId === requestRef.current) setLoadError(err?.message || 'Failed to load workout');
     } finally {
-      setLoadingDay(false);
+      if (requestId === requestRef.current) setLoadingDay(false);
     }
   }
 
@@ -174,14 +188,24 @@ export default function WorkoutsPageClient({
               <div className="sub">
                 {loadingDay
                   ? 'Loading my session...'
-                  : (workout ? 'Everything I need to execute today.' : 'Build a workout to populate this view.')}
+                  : (workout ? 'Your planned workout and logged exercises.' : 'Your exercises for this day.')}
               </div>
             </div>
             {workout && <div className="section-badge section-badge-workout">{workout.difficulty || 'beginner'}</div>}
           </header>
           {loadError && <div className="list-row"><span className="muted">{loadError}</span></div>}
-          {!loadError && !workout && !loadingDay && (
-            <div className="list-row"><span className="muted">No workout for this date yet. Use the builder to create one.</span></div>
+          {!loadError && !workout && !manualLogs.length && !loadingDay && (
+            <div className="list-row"><span className="muted">No workout planned or exercises logged for this date yet.</span></div>
+          )}
+          {manualLogs.length > 0 && (
+            <div className="stack manual-session-logs">
+              <strong>Logged exercises</strong>
+              <ul className="list">
+                {manualLogs.map((log) => (
+                  <li key={log.id} className="list-row"><span>{log.exerciseName}</span><span className="muted">{manualWorkout.formatManualExercise(log)}</span></li>
+                ))}
+              </ul>
+            </div>
           )}
           {workout && (
             <div className="stack">
@@ -272,6 +296,10 @@ export default function WorkoutsPageClient({
               </MobileDisclosure>
             </div>
           )}
+          <ManualWorkoutLog initialDate={selectedISO} onSaved={(log) => {
+            const date = log?.performedDate ? new Date(log.performedDate).toISOString().slice(0, 10) : null;
+            if (date === selectedDateRef.current) setManualLogs((current) => [log, ...current.filter((item) => item.id !== log.id)]);
+          }} />
         </article>
 
         {workout && generatorPanel}

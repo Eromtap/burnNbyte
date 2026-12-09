@@ -58,10 +58,10 @@ export default function ExerciseLogPanel({ workoutId, initialLogs = [], exercise
 
   const canSubmit = useMemo(() => {
     if (!form.exerciseName.trim()) return false;
-    if (isWeighted) return form.weight !== '';
+    if (isWeighted) return form.weight !== '' || form.sets !== '' || form.reps !== '';
     if (isCardio) return form.distance !== '' || form.pace !== '';
     return true;
-  }, [form.exerciseName, form.weight, form.distance, form.pace, isWeighted, isCardio]);
+  }, [form.exerciseName, form.weight, form.sets, form.reps, form.distance, form.pace, isWeighted, isCardio]);
 
   function updateField(key, value) {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -149,7 +149,7 @@ export default function ExerciseLogPanel({ workoutId, initialLogs = [], exercise
 
         {isWeighted && (
           <label>
-            <span>Weight (lb)</span>
+            <span>Weight (lb) · optional</span>
             <input
               type="number"
               inputMode="decimal"
