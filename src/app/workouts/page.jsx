@@ -4,6 +4,7 @@ import { getSessionUserProfile } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import WorkoutsPageClient from "@/components/WorkoutsPageClient";
+import { getManualWorkoutLogs } from '@/lib/manualWorkoutLogs';
 
 function toUTCDateFromLocalYMD(ymd){
   const [y,m,d] = ymd.split('-').map(Number);
@@ -62,7 +63,10 @@ export default async function WorkoutsPage({ searchParams: searchParamsPromise }
   const selectedISO = dateParam ? String(dateParam) : todayISO;
   const baseUtc = toUTCDateFromLocalYMD(selectedISO);
 
-  const workout = await prisma.workout.findFirst({ where: { userId: session.user.id, date: baseUtc } });
+  const [workout, manualLogs] = await Promise.all([
+    prisma.workout.findFirst({ where: { userId: session.user.id, date: baseUtc } }),
+    getManualWorkoutLogs(session.user.id, baseUtc),
+  ]);
   const exerciseLogs = workout
     ? await prisma.exerciseLog.findMany({
         where: { workoutId: workout.id, userId: session.user.id },
@@ -78,6 +82,7 @@ export default async function WorkoutsPage({ searchParams: searchParamsPromise }
           initialSelectedISO={selectedISO}
           initialWorkout={workout}
           initialExerciseLogs={exerciseLogs}
+          initialManualLogs={manualLogs}
         />
       </div>
     </main>

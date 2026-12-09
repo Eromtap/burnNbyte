@@ -42,8 +42,8 @@ export async function POST(req) {
     const distance = toNumberOrNull(body?.distance);
     const pace = toNumberOrNull(body?.pace);
 
-    if (type === "weighted" && weight === null) {
-      return NextResponse.json({ error: "Weight is required for weighted exercises" }, { status: 400 });
+    if (type === "weighted" && weight === null && reps === null && sets === null) {
+      return NextResponse.json({ error: "Add weight, sets, or reps for this exercise." }, { status: 400 });
     }
     if (type === "cardio" && distance === null && pace === null) {
       return NextResponse.json({ error: "Distance or pace is required for cardio" }, { status: 400 });

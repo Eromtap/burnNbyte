@@ -10,7 +10,7 @@ export default async function HealthCalendar() {
   const profile = await getSessionUserProfile(session);
   if (!profile) redirect('/onboarding/1');
 
-  const [workouts, mealPlans, foodLogDates] = await Promise.all([
+  const [workouts, mealPlans, foodLogDates, manualWorkouts] = await Promise.all([
     prisma.workout.findMany({
       where: { userId: session.user.id },
       orderBy: { date: 'asc' },
@@ -25,9 +25,13 @@ export default async function HealthCalendar() {
       select: { date: true },
       distinct: ['date'],
     }),
+    prisma.exerciseLog.findMany({
+      where: { userId: session.user.id, workoutId: null },
+      select: { performedDate: true, createdAt: true },
+    }),
   ]);
 
-  const initialEvents = calendarEvents.buildCalendarEvents({ workouts, mealPlans, foodLogDates });
+  const initialEvents = calendarEvents.buildCalendarEvents({ workouts, mealPlans, foodLogDates, manualWorkouts });
 
   return (
     <main className="bn-route-page bn-calendar-page">

@@ -1,13 +1,17 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { ChevronDown } from 'lucide-react';
 import DateStrip from '@/components/DateStrip';
-import ExerciseLogPanel from '@/components/ExerciseLogPanel';
+import CompleteExerciseDialog from '@/components/CompleteExerciseDialog';
 import GenerateWorkout from '@/components/GenerateWorkout';
 import WorkoutCompletionToggle from '@/components/WorkoutCompletionToggle';
 import MobileDisclosure from '@/components/MobileDisclosure';
 import ReplaceExerciseButton from '@/components/ReplaceExerciseButton';
 import ReplaceWorkoutButton from '@/components/ReplaceWorkoutButton';
+import ManualWorkoutLog from '@/components/ManualWorkoutLog';
+import manualWorkout from '@/lib/manualWorkout.cjs';
+import exerciseCompletion from '@/lib/exerciseCompletion.cjs';
 
 function toYMDLocal(d){
   const x = new Date(d);
@@ -29,28 +33,9 @@ function addDaysLocal(d, n){
   return next;
 }
 
-function extractExerciseSuggestions(instructions){
-  if (!Array.isArray(instructions)) return [];
-  const candidates = instructions
-    .map((step) => {
-      if (typeof step !== 'string') return null;
-      let cleaned = step.replace(/\s+/g, ' ').trim();
-      if (!cleaned) return null;
-      cleaned = cleaned.replace(/^\d+[\.\)]\s*/, '').trim();
-      cleaned = cleaned.split(':')[0].trim();
-      cleaned = cleaned.replace(/\s+-\s+\d.*$/i, '').trim();
-      cleaned = cleaned.replace(/\b\d+\s*(x|×)\s*\d+\b.*$/i, '').trim();
-      cleaned = cleaned.replace(/\b\d+\s*(reps?|sets?|secs?|seconds?|mins?|minutes?)\b.*$/i, '').trim();
-      if (cleaned.length < 2 || cleaned.length > 80) return null;
-      return cleaned;
-    })
-    .filter(Boolean);
-  return Array.from(new Set(candidates));
-}
-
 function normalizeInstructionForSearch(step){
   if (typeof step !== 'string') return '';
-  let text = step.replace(/\s+/g, ' ').trim();
+  let text = step.replace(/\s+/g, ' ').replace(/^\d+[.\)]\s*/, '').trim();
   if (!text) return '';
   text = text.split(/[:\-]/)[0].trim();
   text = text.replace(/\([^)]*\)/g, '').trim();
@@ -67,15 +52,20 @@ export default function WorkoutsPageClient({
   initialSelectedISO,
   initialWorkout = null,
   initialExerciseLogs = [],
+  initialManualLogs = [],
 }){
   const [selectedISO, setSelectedISO] = useState(initialSelectedISO);
+  const selectedDateRef = useRef(initialSelectedISO);
+  const requestRef = useRef(0);
   const [workout, setWorkout] = useState(initialWorkout);
   const [exerciseLogs, setExerciseLogs] = useState(Array.isArray(initialExerciseLogs) ? initialExerciseLogs : []);
-  const [exerciseSuggestions, setExerciseSuggestions] = useState(
-    initialWorkout ? extractExerciseSuggestions(initialWorkout.instructions) : []
-  );
+  const [manualLogs, setManualLogs] = useState(Array.isArray(initialManualLogs) ? initialManualLogs : []);
+  const [exerciseToComplete, setExerciseToComplete] = useState(null);
   const [loadingDay, setLoadingDay] = useState(false);
   const [loadError, setLoadError] = useState(null);
+  const loggedExercises = [...manualLogs, ...exerciseLogs].sort(
+    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+  );
 
   function syncUrl(nextISO){
     window.history.replaceState(null, '', `/workouts?date=${nextISO}`);
@@ -83,6 +73,7 @@ export default function WorkoutsPageClient({
 
   async function loadDay(nextISO){
     if (!nextISO || nextISO === selectedISO) return;
+    const requestId = ++requestRef.current;
     setLoadingDay(true);
     setLoadError(null);
     try {
@@ -91,19 +82,18 @@ export default function WorkoutsPageClient({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data?.error || 'Failed to load workout');
+      if (requestId !== requestRef.current) return;
       syncUrl(nextISO);
+      selectedDateRef.current = nextISO;
       setSelectedISO(nextISO);
       setWorkout(data?.workout || null);
       setExerciseLogs(Array.isArray(data?.exerciseLogs) ? data.exerciseLogs : []);
-      setExerciseSuggestions(
-        Array.isArray(data?.exerciseSuggestions)
-          ? data.exerciseSuggestions
-          : extractExerciseSuggestions(data?.workout?.instructions)
-      );
+      setManualLogs(Array.isArray(data?.manualLogs) ? data.manualLogs : []);
+      setExerciseToComplete(null);
     } catch (err) {
-      setLoadError(err?.message || 'Failed to load workout');
+      if (requestId === requestRef.current) setLoadError(err?.message || 'Failed to load workout');
     } finally {
-      setLoadingDay(false);
+      if (requestId === requestRef.current) setLoadingDay(false);
     }
   }
 
@@ -113,25 +103,24 @@ export default function WorkoutsPageClient({
   }
 
   async function refreshSelectedDay(){
+    const requestId = ++requestRef.current;
+    const date = selectedDateRef.current;
     setLoadingDay(true);
     setLoadError(null);
     try {
-      const res = await fetch(`/api/workouts?date=${encodeURIComponent(selectedISO)}`, {
+      const res = await fetch(`/api/workouts?date=${encodeURIComponent(date)}`, {
         credentials: 'same-origin',
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data?.error || 'Failed to load workout');
+      if (requestId !== requestRef.current) return;
       setWorkout(data?.workout || null);
       setExerciseLogs(Array.isArray(data?.exerciseLogs) ? data.exerciseLogs : []);
-      setExerciseSuggestions(
-        Array.isArray(data?.exerciseSuggestions)
-          ? data.exerciseSuggestions
-          : extractExerciseSuggestions(data?.workout?.instructions)
-      );
+      setManualLogs(Array.isArray(data?.manualLogs) ? data.manualLogs : []);
     } catch (err) {
-      setLoadError(err?.message || 'Failed to load workout');
+      if (requestId === requestRef.current) setLoadError(err?.message || 'Failed to load workout');
     } finally {
-      setLoadingDay(false);
+      if (requestId === requestRef.current) setLoadingDay(false);
     }
   }
 
@@ -168,20 +157,21 @@ export default function WorkoutsPageClient({
         {!workout && generatorPanel}
 
         <article id="session" className={`card ${workout ? 'span-full' : 'section-main'}`}>
-          <header className="card-head">
+          <details className="session-disclosure" key={selectedISO}>
+          <summary className="session-disclosure-summary">
             <div>
               <h3>My session</h3>
               <div className="sub">
                 {loadingDay
                   ? 'Loading my session...'
-                  : (workout ? 'Everything I need to execute today.' : 'Build a workout to populate this view.')}
+                  : (workout ? workout.name : 'Your exercises for this day.')}
               </div>
             </div>
-            {workout && <div className="section-badge section-badge-workout">{workout.difficulty || 'beginner'}</div>}
-          </header>
+            <ChevronDown size={20} aria-hidden="true" />
+          </summary>
           {loadError && <div className="list-row"><span className="muted">{loadError}</span></div>}
-          {!loadError && !workout && !loadingDay && (
-            <div className="list-row"><span className="muted">No workout for this date yet. Use the builder to create one.</span></div>
+          {!loadError && !workout && !manualLogs.length && !loadingDay && (
+            <div className="list-row"><span className="muted">No workout planned or exercises logged for this date yet.</span></div>
           )}
           {workout && (
             <div className="stack">
@@ -196,13 +186,13 @@ export default function WorkoutsPageClient({
                     workoutName={workout.name}
                     onReplaced={(updatedWorkout) => {
                       setWorkout(updatedWorkout);
-                      setExerciseSuggestions(extractExerciseSuggestions(updatedWorkout.instructions));
                     }}
                   />
                   <WorkoutCompletionToggle
                     key={workout.id}
                     workoutId={workout.id}
                     initialCompleted={workout.isCompleted}
+                    label="Workout complete"
                     className="workout-session-toggle"
                     onUpdated={(updatedWorkout) => {
                       if (!updatedWorkout) return;
@@ -236,14 +226,16 @@ export default function WorkoutsPageClient({
                             >
                               Watch a demo on YouTube
                             </a>
-                            <div style={{ marginTop: 10 }}>
+                            <div style={{ marginTop: 10, display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                              <button type="button" className={`btn btn-compact ${exerciseCompletion.exerciseIsLogged(step, loggedExercises) ? 'btn-secondary' : 'btn-primary'}`} onClick={() => setExerciseToComplete({ name: exerciseCompletion.exerciseNameFromInstruction(step), workoutId: workout.id, date: selectedISO })}>
+                                {exerciseCompletion.exerciseIsLogged(step, loggedExercises) ? '✓ Completed' : 'Mark complete'}
+                              </button>
                               <ReplaceExerciseButton
                                 workoutId={workout.id}
                                 instructionIndex={i}
                                 currentInstruction={step}
                                 onReplaced={(updatedWorkout) => {
                                   setWorkout(updatedWorkout);
-                                  setExerciseSuggestions(extractExerciseSuggestions(updatedWorkout.instructions));
                                 }}
                               />
                             </div>
@@ -253,29 +245,46 @@ export default function WorkoutsPageClient({
                     </ul>
                 </MobileDisclosure>
               )}
-              <MobileDisclosure
-                className="mobile-disclosure detail-disclosure"
-                summaryClassName="mobile-disclosure-summary detail-disclosure-summary"
-                panelClassName="mobile-disclosure-panel"
-                summary={
-                  <>
-                    <span className="planner-head">How it&apos;s going</span>
-                    <span className="mobile-disclosure-meta">{exerciseLogs.length} logs</span>
-                  </>
-                }
-              >
-                  <ExerciseLogPanel
-                    workoutId={workout.id}
-                    initialLogs={exerciseLogs}
-                    exerciseSuggestions={exerciseSuggestions}
-                  />
-              </MobileDisclosure>
             </div>
           )}
+          </details>
+        </article>
+
+        <article id="exercise-log" className="card span-full">
+          <details className="session-disclosure" key={selectedISO}>
+            <summary className="session-disclosure-summary">
+              <div>
+                <h3>Logged exercises</h3>
+                <div className="sub">{loadingDay ? 'Loading exercises...' : `${loggedExercises.length} logged ${loggedExercises.length === 1 ? 'exercise' : 'exercises'}`}</div>
+              </div>
+              <ChevronDown size={20} aria-hidden="true" />
+            </summary>
+            <ManualWorkoutLog initialDate={selectedISO} onSaved={(log) => {
+              const date = log?.performedDate ? new Date(log.performedDate).toISOString().slice(0, 10) : null;
+              if (date === selectedDateRef.current) setManualLogs((current) => [log, ...current.filter((item) => item.id !== log.id)]);
+            }} />
+            {loadError ? <div className="list-row"><span className="muted">{loadError}</span></div> : loggedExercises.length > 0 ? (
+              <ul className="list">
+                {loggedExercises.map((log) => (
+                  <li key={log.id} className="list-row"><span>{log.exerciseName}</span><span className="muted">{manualWorkout.formatManualExercise(log)}</span></li>
+                ))}
+              </ul>
+            ) : !loadingDay && <div className="list-row"><span className="muted">No exercises logged for this date yet.</span></div>}
+          </details>
         </article>
 
         {workout && generatorPanel}
       </section>
+      {exerciseToComplete && (
+        <CompleteExerciseDialog
+          exercise={exerciseToComplete}
+          onClose={() => setExerciseToComplete(null)}
+          onSaved={(log) => {
+            if (selectedDateRef.current === exerciseToComplete.date) setExerciseLogs((current) => [log, ...current.filter((item) => item.id !== log.id)]);
+            setExerciseToComplete(null);
+          }}
+        />
+      )}
     </>
   );
 }

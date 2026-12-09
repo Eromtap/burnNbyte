@@ -22,7 +22,7 @@ function sanitizeNumber(value) {
   return String(value);
 }
 
-export default function ExerciseLogPanel({ workoutId, initialLogs = [], exerciseSuggestions = [] }) {
+export default function ExerciseLogPanel({ workoutId, initialLogs = [], exerciseSuggestions = [], showLogs = true, onLogAdded }) {
   const [logs, setLogs] = useState(Array.isArray(initialLogs) ? initialLogs : []);
   const availableExercises = useMemo(
     () => (Array.isArray(exerciseSuggestions) ? exerciseSuggestions.filter(Boolean) : []),
@@ -44,6 +44,9 @@ export default function ExerciseLogPanel({ workoutId, initialLogs = [], exercise
 
   useEffect(() => {
     setLogs(Array.isArray(initialLogs) ? initialLogs : []);
+  }, [initialLogs]);
+
+  useEffect(() => {
     setForm({
       exerciseName: availableExercises[0] || '',
       type: 'weighted',
@@ -54,14 +57,14 @@ export default function ExerciseLogPanel({ workoutId, initialLogs = [], exercise
       pace: '',
     });
     setError(null);
-  }, [workoutId, initialLogs, availableExercises]);
+  }, [workoutId, availableExercises]);
 
   const canSubmit = useMemo(() => {
     if (!form.exerciseName.trim()) return false;
-    if (isWeighted) return form.weight !== '';
+    if (isWeighted) return form.weight !== '' || form.sets !== '' || form.reps !== '';
     if (isCardio) return form.distance !== '' || form.pace !== '';
     return true;
-  }, [form.exerciseName, form.weight, form.distance, form.pace, isWeighted, isCardio]);
+  }, [form.exerciseName, form.weight, form.sets, form.reps, form.distance, form.pace, isWeighted, isCardio]);
 
   function updateField(key, value) {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -90,6 +93,7 @@ export default function ExerciseLogPanel({ workoutId, initialLogs = [], exercise
       const data = await res.json();
       if (!res.ok) throw new Error(data?.error || 'Failed to log exercise');
       setLogs((prev) => [data.log, ...prev]);
+      onLogAdded?.(data.log);
       setForm({
         exerciseName: availableExercises[0] || '',
         type: form.type,
@@ -149,7 +153,7 @@ export default function ExerciseLogPanel({ workoutId, initialLogs = [], exercise
 
         {isWeighted && (
           <label>
-            <span>Weight (lb)</span>
+            <span>Weight (lb) · optional</span>
             <input
               type="number"
               inputMode="decimal"
@@ -208,7 +212,7 @@ export default function ExerciseLogPanel({ workoutId, initialLogs = [], exercise
         </button>
       </form>
 
-      <div>
+      {showLogs && <div>
         <div className="planner-head">Logged entries</div>
         {logs.length === 0 && <div className="muted">No logs yet for this workout.</div>}
         {logs.length > 0 && (
@@ -221,7 +225,7 @@ export default function ExerciseLogPanel({ workoutId, initialLogs = [], exercise
             ))}
           </ul>
         )}
-      </div>
+      </div>}
     </div>
   );
 }
