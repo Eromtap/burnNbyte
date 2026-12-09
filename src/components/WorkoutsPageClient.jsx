@@ -247,20 +247,29 @@ export default function WorkoutsPageClient({
               )}
             </div>
           )}
-          {loggedExercises.length > 0 && (
-            <div className="stack manual-session-logs">
-              <strong>Logged exercises</strong>
+          <ManualWorkoutLog initialDate={selectedISO} onSaved={(log) => {
+            const date = log?.performedDate ? new Date(log.performedDate).toISOString().slice(0, 10) : null;
+            if (date === selectedDateRef.current) setManualLogs((current) => [log, ...current.filter((item) => item.id !== log.id)]);
+          }} />
+          </details>
+        </article>
+
+        <article id="exercise-log" className="card span-full">
+          <details className="session-disclosure" key={selectedISO}>
+            <summary className="session-disclosure-summary">
+              <div>
+                <h3>Logged exercises</h3>
+                <div className="sub">{loadingDay ? 'Loading exercises...' : `${loggedExercises.length} logged ${loggedExercises.length === 1 ? 'exercise' : 'exercises'}`}</div>
+              </div>
+              <ChevronDown size={20} aria-hidden="true" />
+            </summary>
+            {loadError ? <div className="list-row"><span className="muted">{loadError}</span></div> : loggedExercises.length > 0 ? (
               <ul className="list">
                 {loggedExercises.map((log) => (
                   <li key={log.id} className="list-row"><span>{log.exerciseName}</span><span className="muted">{manualWorkout.formatManualExercise(log)}</span></li>
                 ))}
               </ul>
-            </div>
-          )}
-          <ManualWorkoutLog initialDate={selectedISO} onSaved={(log) => {
-            const date = log?.performedDate ? new Date(log.performedDate).toISOString().slice(0, 10) : null;
-            if (date === selectedDateRef.current) setManualLogs((current) => [log, ...current.filter((item) => item.id !== log.id)]);
-          }} />
+            ) : !loadingDay && <div className="list-row"><span className="muted">No exercises logged for this date yet.</span></div>}
           </details>
         </article>
 
