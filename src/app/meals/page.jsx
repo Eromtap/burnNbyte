@@ -54,8 +54,9 @@ export default async function MealsPage({ searchParams }){
   const selectedISO = paramDate ? String(paramDate) : todayISO;
   const baseUtc = toUTCDateFromLocalYMD(selectedISO);
 
-  const [mealPlan, libraryItems, targetOverride] = await Promise.all([
+  const [mealPlan, foodLogs, libraryItems, targetOverride] = await Promise.all([
     prisma.mealPlan.findFirst({ where: { userId: session.user.id, date: baseUtc }, include: { meals: true } }),
+    prisma.foodLogEntry.findMany({ where: { userId: session.user.id, date: baseUtc }, orderBy: { createdAt: 'asc' } }),
     prisma.mealLibraryItem.findMany({
       where: { userId: session.user.id },
       orderBy: [{ updatedAt: "desc" }, { createdAt: "desc" }],
@@ -82,6 +83,8 @@ export default async function MealsPage({ searchParams }){
           profile={profile}
           initialSelectedISO={selectedISO}
           initialMealPlan={mealPlan}
+          initialFoodLogs={foodLogs}
+          todayISO={todayISO}
           initialMealFeedback={mealFeedback}
           initialLibraryItems={libraryItems}
           initialMacroTargets={applyNutritionTargetOverride(deriveNutritionTargets(profile), targetOverride)}
