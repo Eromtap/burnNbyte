@@ -74,7 +74,7 @@ export async function POST(req) {
       schema: {
         type: "object",
         additionalProperties: false,
-        required: ["name", "calories", "costPerServing", "protein", "carbs", "fat", "ingredients", "notes"],
+        required: ["name", "calories", "costPerServing", "protein", "carbs", "fat", "ingredients", "notes", "needsClarification", "clarificationQuestion"],
         properties: {
           name: { type: "string" },
           calories: { anyOf: [{ type: "integer" }, { type: "number" }] },
@@ -83,7 +83,9 @@ export async function POST(req) {
           carbs: { anyOf: [{ type: "integer" }, { type: "number" }] },
           fat: { anyOf: [{ type: "integer" }, { type: "number" }] },
           ingredients: { type: "array", items: { type: "string" } },
-          notes: { type: "string" }
+          notes: { type: "string" },
+          needsClarification: { type: "boolean" },
+          clarificationQuestion: { type: "string" }
         }
       }
     };
@@ -96,10 +98,13 @@ export async function POST(req) {
           text: [
             "You are a nutrition assistant.",
             "Analyze the meal photo and estimate macros for the photographed portion only: calories, protein, carbs, fat (grams).",
+            "Never add or count oil, butter, dressing, toppings, or other ingredients just because they are commonly used. Vinegar is not oil. Honor the user's description and any exclusions over the photo. Include only foods explicitly described by the user or clearly distinguishable in the photo; invisible ingredients cannot be confirmed by the photo.",
+            "For a recognizable prepared dish such as lasagna, estimate the dish as a whole using a typical recipe and say that in notes. Do not add separate toppings, sides, or dressings that the user did not mention or that are not clearly visible.",
+            "If the food or its contents cannot be identified well enough to estimate without inventing ingredients, set needsClarification to true and ask a short clarificationQuestion. Otherwise set needsClarification to false and clarificationQuestion to an empty string.",
             "Estimate an approximate costPerServing in USD for the photographed portion using typical U.S. grocery pricing.",
             "Infer portion size from visual cues (plate size, utensils, hands, container) and DO NOT assume a default serving; scale strictly to the amount visible.",
             "Base calories on estimated portion mass/volume. When uncertain, pick a mid-point estimate and avoid extreme under-counts.",
-            "Return a short meal name, key ingredients (2-6), and a brief note that states the portion assumption (e.g., '~320g total (~1.3 cups)').",
+            "Return a short meal name, only confirmed or clearly visible ingredients, and a brief note about estimated portion size. Do not invent a fixed number of ingredients.",
             foodDescription ? `User's description of the food: ${foodDescription}` : "",
             portionHint,
             "Respond ONLY with JSON that matches the schema."
@@ -125,6 +130,10 @@ export async function POST(req) {
       parsed = JSON.parse(content);
     } catch (err) {
       return NextResponse.json({ error: "Failed to parse AI response" }, { status: 502 });
+    }
+
+    if (parsed.needsClarification) {
+      return NextResponse.json({ error: parsed.clarificationQuestion || 'Please describe the ingredients so we can estimate this meal without adding anything.', code: 'meal_details_needed' }, { status: 422 });
     }
 
     // Persist: find or create meal plan, replace meals of the same type

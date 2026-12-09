@@ -477,6 +477,7 @@ export default function AddFoodPanel({
                   value={draft.description}
                   onChange={(event) => updateDraft('description', event.target.value)}
                 />
+                <small className="muted">Include any toppings, dressings, or cooking oil you used. For a named dish, we can estimate a typical recipe.</small>
                 <input
                   type="text"
                   placeholder="Optional portion note"

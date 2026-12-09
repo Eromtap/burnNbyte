@@ -17,19 +17,19 @@ function parseYMDLocal(ymd){
   return new Date(y, (m||1)-1, d||1);
 }
 
-export default function DateStrip({ basePath, selectedISO, span = 7, onSelectDate, onShiftWeek }){
+export default function DateStrip({ basePath, selectedISO, span = 7, pastDays = 0, onSelectDate, onShiftWeek }){
   const router = useRouter();
   const selectedDate = useMemo(() => parseYMDLocal(selectedISO) , [selectedISO]);
-  const [windowStart, setWindowStart] = useState(() => new Date(selectedDate));
+  const [windowStart, setWindowStart] = useState(() => addDaysLocal(selectedDate, -pastDays));
   // Keep the selected date visible, but do not slide the whole window when the
   // user taps another day already on screen.
   useEffect(() => {
     setWindowStart((current) => {
       const startISO = toYMDLocal(current);
       const endISO = toYMDLocal(addDaysLocal(current, span - 1));
-      return selectedISO >= startISO && selectedISO <= endISO ? current : new Date(selectedDate);
+      return selectedISO >= startISO && selectedISO <= endISO ? current : addDaysLocal(selectedDate, -pastDays);
     });
-  }, [selectedDate, selectedISO, span]);
+  }, [selectedDate, selectedISO, span, pastDays]);
   const start = windowStart;
   const days = useMemo(() => Array.from({ length: span }, (_, i) => addDaysLocal(start, i)), [start, span]);
   const monthLabel = useMemo(() => start.toLocaleString(undefined, { month: 'long', year: 'numeric' }), [start]);

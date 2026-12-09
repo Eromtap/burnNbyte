@@ -5,8 +5,9 @@ import GenerateMealPlan from '@/components/GenerateMealPlan';
 import { sumMealMacros, formatMacro, portionGuidance, scaledMealValue } from '@/lib/macros';
 import ReplaceMealButton from '@/components/ReplaceMealButton';
 import MealCompletionToggle from '@/components/MealCompletionToggle';
+import FoodLogCompletionToggle from '@/components/FoodLogCompletionToggle';
 import MealDeleteButton from '@/components/MealDeleteButton';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import MobileDisclosure from '@/components/MobileDisclosure';
 import MealFeedbackButtons from '@/components/MealFeedbackButtons';
 import SaveMealToLibraryButton from '@/components/SaveMealToLibraryButton';
@@ -70,12 +71,16 @@ export default function MealsPageClient({
   profile,
   initialSelectedISO,
   initialMealPlan = null,
+  initialFoodLogs = [],
+  todayISO,
   initialMealFeedback = {},
   initialLibraryItems = [],
   initialMacroTargets = null,
 }){
   const [selectedISO, setSelectedISO] = useState(initialSelectedISO);
   const [mealPlan, setMealPlan] = useState(initialMealPlan);
+  const [foodLogs, setFoodLogs] = useState(initialFoodLogs);
+  const requestRef = useRef(0);
   const [mealFeedback, setMealFeedback] = useState(initialMealFeedback || {});
   const [loadingDay, setLoadingDay] = useState(false);
   const [loadError, setLoadError] = useState(null);
@@ -83,40 +88,46 @@ export default function MealsPageClient({
   const [composerSignal, setComposerSignal] = useState(0);
   const [composerOpen, setComposerOpen] = useState(false);
   const [defaultOpenMealType, setDefaultOpenMealType] = useState(
-    getInitialOpenMealType(groupMeals(initialMealPlan?.meals || []))
+    getInitialOpenMealType(groupMeals([...(initialMealPlan?.meals || []), ...initialFoodLogs]))
   );
   const [macroTargets, setMacroTargets] = useState(initialMacroTargets || deriveNutritionTargets(profile || {}));
 
   const meals = mealPlan?.meals || [];
   const mealMacros = sumMealMacros(meals);
+  const eatenMacros = sumMealMacros([...meals, ...foodLogs].filter((item) => item.isCompleted));
   const grouped = groupMeals(meals);
+  const groupedLogs = groupMeals(foodLogs);
 
   function syncUrl(nextISO){
     window.history.replaceState(null, '', `/meals?date=${nextISO}`);
   }
 
   async function refreshSelectedDay(nextISO = selectedISO){
+    const requestId = ++requestRef.current;
     setLoadingDay(true);
     setLoadError(null);
     try {
-      const res = await fetch(`/api/mealPlans?date=${encodeURIComponent(nextISO)}`, {
-        credentials: 'same-origin',
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data?.error || 'Failed to load meal plan');
+      const [res, logRes] = await Promise.all([
+        fetch(`/api/mealPlans?date=${encodeURIComponent(nextISO)}`, { credentials: 'same-origin' }),
+        fetch(`/api/foodLogs?date=${encodeURIComponent(nextISO)}`, { credentials: 'same-origin' }),
+      ]);
+      const [data, logData] = await Promise.all([res.json().catch(() => ({})), logRes.json().catch(() => ({}))]);
+      if (!res.ok || !logRes.ok) throw new Error(data?.error || logData?.error || 'Failed to load meals');
+      if (requestId !== requestRef.current) return;
       if (nextISO !== selectedISO) {
         syncUrl(nextISO);
         setSelectedISO(nextISO);
       }
       const nextMealPlan = data?.mealPlan || null;
       setMealPlan(nextMealPlan);
+      setFoodLogs(logData?.entries || []);
       setMealFeedback(data?.mealFeedback || {});
       setMacroTargets(data?.nutritionTarget || deriveNutritionTargets(profile || {}));
-      setDefaultOpenMealType(getInitialOpenMealType(groupMeals(nextMealPlan?.meals || [])));
+      setDefaultOpenMealType(getInitialOpenMealType(groupMeals([...(nextMealPlan?.meals || []), ...(logData?.entries || [])])));
     } catch (err) {
-      setLoadError(err?.message || 'Failed to load meal plan');
+      if (requestId === requestRef.current) setLoadError(err?.message || 'Failed to load meals');
     } finally {
-      setLoadingDay(false);
+      if (requestId === requestRef.current) setLoadingDay(false);
     }
   }
 
@@ -136,6 +147,7 @@ export default function MealsPageClient({
       <DateStrip
         basePath="/meals"
         selectedISO={selectedISO}
+        pastDays={3}
         onSelectDate={refreshSelectedDay}
         onShiftWeek={handleShiftWeek}
       />
@@ -155,7 +167,7 @@ export default function MealsPageClient({
             label="Swap meal"
             onReplaced={() => refreshSelectedDay()}
           />
-          {!mealPlan && (
+          {!mealPlan && selectedISO >= todayISO && (
             <GenerateMealPlan
               initialPreferences={profile}
               selectedISO={selectedISO}
@@ -170,27 +182,31 @@ export default function MealsPageClient({
         <article id="planner" className="card span-full meals-stage">
           <header className="card-head">
             <div>
-              <h3>Today&apos;s meals</h3>
+              <h3>{selectedISO === todayISO ? 'Today’s meals' : 'Meals for this day'}</h3>
               <div className="sub">
                 {loadingDay ? 'Loading my meals...' : null}
               </div>
             </div>
-            {mealPlan && <div className="section-badge section-badge-meal">{meals.length} items</div>}
+            {(mealPlan || foodLogs.length > 0) && <div className="section-badge section-badge-meal">{meals.length + foodLogs.length} items</div>}
           </header>
           {loadError && <div className="list-row"><span className="muted">{loadError}</span></div>}
-          {!loadError && !mealPlan && !loadingDay && (
-            <div className="list-row"><span className="muted">No meal plan for this date yet. Your tracking target is still {formatMacro(macroTargets.calories)} kcal with {formatMacro(macroTargets.protein)}g protein, {formatMacro(macroTargets.carbs)}g carbs, and {formatMacro(macroTargets.fat)}g fat.</span></div>
+          {!loadError && !mealPlan && !foodLogs.length && !loadingDay && (
+            <div className="list-row"><span className="muted">No meals planned or food logged for this date yet. Your tracking target is {formatMacro(macroTargets.calories)} kcal with {formatMacro(macroTargets.protein)}g protein, {formatMacro(macroTargets.carbs)}g carbs, and {formatMacro(macroTargets.fat)}g fat.</span></div>
           )}
-          {mealPlan && (
+          {(mealPlan || foodLogs.length > 0) && (
             <div className="stack">
-              <div className="list-row">
+              {mealPlan && <div className="list-row">
                 <span>Plan total vs target</span>
                 <span className="muted">{mealMacros.calories} kcal planned • {formatMacro(macroTargets.calories)} kcal target</span>
-              </div>
+              </div>}
+              {foodLogs.length > 0 && <div className="list-row">
+                <span>Eaten</span>
+                <span className="muted">{formatMacro(eatenMacros.calories)} kcal • {formatMacro(eatenMacros.protein)}g protein • {formatMacro(eatenMacros.carbs)}g carbs • {formatMacro(eatenMacros.fat)}g fat</span>
+              </div>}
               <div className="planner">
                 {["breakfast", "lunch", "dinner", "snack"].map((type) => (
                   <MobileDisclosure
-                    key={type}
+                    key={`${selectedISO}-${type}`}
                     className="meal-group mobile-disclosure"
                     summaryClassName="mobile-disclosure-summary meal-group-summary"
                     panelClassName="mobile-disclosure-panel"
@@ -199,12 +215,13 @@ export default function MealsPageClient({
                     summary={
                       <>
                         <div className="planner-head" style={{ textTransform: 'capitalize' }}>{type}</div>
-                        <span className="mobile-disclosure-meta">{(grouped[type] || []).length} item{(grouped[type] || []).length === 1 ? '' : 's'}</span>
+                        <span className="mobile-disclosure-meta">{(grouped[type] || []).length + (groupedLogs[type] || []).length} item{(grouped[type] || []).length + (groupedLogs[type] || []).length === 1 ? '' : 's'}</span>
                       </>
                     }
                   >
-                      {(grouped[type] || []).length ? (
-                        grouped[type].map((meal) => (
+                      {(grouped[type] || []).length || (groupedLogs[type] || []).length ? (
+                        <>
+                        {(grouped[type] || []).map((meal) => (
                           <article key={meal.id} className="card meal-entry">
                             <header className="card-head">
                               <div>
@@ -298,9 +315,24 @@ export default function MealsPageClient({
                               )}
                             </div>
                           </article>
-                        ))
+                        ))}
+                        {(groupedLogs[type] || []).map((entry) => (
+                          <article key={`log-${entry.id}`} className="card meal-entry">
+                            <header className="card-head">
+                              <div>
+                                <h3>{entry.name}</h3>
+                                <div className="sub">{formatMacro(scaledMealValue(entry, 'calories'))} kcal • {formatMacro(scaledMealValue(entry, 'protein'))}g protein • {formatMacro(scaledMealValue(entry, 'carbs'))}g carbs • {formatMacro(scaledMealValue(entry, 'fat'))}g fat</div>
+                                <div className="meal-serving-guidance" style={{ textTransform: 'capitalize' }}>{type} · Food log</div>
+                              </div>
+                              <FoodLogCompletionToggle key={`${entry.id}-${entry.isCompleted}`} entryId={entry.id} initialCompleted={entry.isCompleted} onUpdated={(updated) => {
+                                if (updated) setFoodLogs((current) => current.map((item) => item.id === updated.id ? { ...item, ...updated } : item));
+                              }} />
+                            </header>
+                          </article>
+                        ))}
+                        </>
                       ) : (
-                        <div className="list-row"><span className="muted">No {type} planned.</span></div>
+                        <div className="list-row"><span className="muted">No {type} planned or logged.</span></div>
                       )}
                   </MobileDisclosure>
                 ))}
@@ -310,7 +342,7 @@ export default function MealsPageClient({
         </article>
       </section>
 
-      {mealPlan && (
+      {mealPlan && selectedISO >= todayISO && (
         <section className="section-grid bn-route-grid meal-plan-regenerate-section">
           <article className="card span-full">
             <header className="card-head">
