@@ -26,7 +26,7 @@ function parseManualWorkout(body) {
 function formatManualExercise(log) {
   const setsAndReps = [log.sets != null ? `${log.sets} sets` : '', log.reps != null ? `${log.reps} reps` : ''].filter(Boolean).join(' × ');
   const lifting = [setsAndReps, log.weight != null ? `${log.weight} lb` : ''].filter(Boolean).join(' @ ');
-  return [lifting, log.durationMinutes != null ? `${log.durationMinutes} min` : '', log.distance != null ? `${log.distance} mi` : ''].filter(Boolean).join(' · ') || 'Logged';
+  return [lifting, log.durationMinutes != null ? `${log.durationMinutes} min` : '', log.distance != null ? `${log.distance} mi` : '', log.pace != null ? `${log.pace} min/mi` : ''].filter(Boolean).join(' · ') || 'Logged';
 }
 
 module.exports = { parseDate, parseManualWorkout, formatManualExercise };

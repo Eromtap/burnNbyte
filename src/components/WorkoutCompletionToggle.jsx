@@ -3,7 +3,7 @@
 import { useEffect, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 
-export default function WorkoutCompletionToggle({ workoutId, initialCompleted = false, onUpdated, className = '' }) {
+export default function WorkoutCompletionToggle({ workoutId, initialCompleted = false, onUpdated, className = '', label = 'Completed' }) {
   const router = useRouter();
   const [checked, setChecked] = useState(Boolean(initialCompleted));
   const [pending, startTransition] = useTransition();
@@ -42,7 +42,7 @@ export default function WorkoutCompletionToggle({ workoutId, initialCompleted = 
     <div className={className || 'list-row'} style={{ gap: 8, alignItems: 'center' }}>
       <label className={`tracker-inline-toggle ${checked ? 'is-checked' : ''}`}>
         <input type="checkbox" checked={checked} disabled={pending} onChange={(e) => toggle(e.target.checked)} />
-        <span>Completed</span>
+        <span>{label}</span>
       </label>
       {error && <span className="muted" style={{ color: 'var(--danger, #b91c1c)', fontSize: 12 }}>{error}</span>}
     </div>
