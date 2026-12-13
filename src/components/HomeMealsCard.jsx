@@ -95,7 +95,7 @@ export default function HomeMealsCard({
 
   return (
     <>
-      <article className="card span-2 brand-feed-card">
+      <article id="today-food" className="card span-2 brand-feed-card">
           <header className="card-head">
             <div>
               <h3>{isToday ? "Today’s meals" : "Meals for this day"}</h3>

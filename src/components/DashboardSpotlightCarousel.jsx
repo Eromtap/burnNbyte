@@ -302,18 +302,29 @@ export default function DashboardSpotlightCarousel({
                 ) : null}
               </div>
             </div>
-            <div className="dashboard-weight-actions">
-              <input
-                type="number"
-                placeholder="Weight"
-                value={weightInput}
-                onChange={(event) => setWeightInput(event.target.value)}
-              />
-              <button type="button" className="btn btn-primary" onClick={handleAddWeight} disabled={pending}>
-                {pending ? 'Saving...' : 'Save'}
-              </button>
-            </div>
-            {error && <div className="muted" style={{ color: 'var(--danger)' }}>{error}</div>}
+            <form className="dashboard-weight-entry" onSubmit={(event) => { event.preventDefault(); handleAddWeight(); }}>
+              <label htmlFor="dashboard-weight-input">Log today’s weight</label>
+              <div className="dashboard-weight-actions">
+                <div className="dashboard-weight-input-wrap">
+                  <input
+                    id="dashboard-weight-input"
+                    type="number"
+                    inputMode="decimal"
+                    min="0.1"
+                    step="any"
+                    placeholder="Enter weight"
+                    value={weightInput}
+                    onChange={(event) => setWeightInput(event.target.value)}
+                    aria-describedby={error ? 'dashboard-weight-error' : undefined}
+                  />
+                  <span aria-hidden="true">lb</span>
+                </div>
+                <button type="submit" className="btn btn-primary" disabled={pending}>
+                  {pending ? 'Saving...' : 'Log weight'}
+                </button>
+              </div>
+              {error && <div id="dashboard-weight-error" role="alert" style={{ color: 'var(--danger)' }}>{error}</div>}
+            </form>
             {points.length ? (
               <WeightTrendChart
                 points={points}

@@ -100,6 +100,14 @@ export default function AppFrame({ children, session }) {
   };
   const displayName = session?.user?.name || session?.user?.email?.split('@')[0] || 'You';
   const initial = displayName.trim().charAt(0).toUpperCase() || 'U';
+  const showGettingStarted = (event) => {
+    setDrawerOpen(false);
+    if (pathname === '/') {
+      event.preventDefault();
+      window.dispatchEvent(new Event('show-getting-started'));
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
 
   useEffect(() => {
     setDrawerOpen(false);
@@ -150,6 +158,7 @@ export default function AppFrame({ children, session }) {
                 className="bn-nav-link bn-nav-link-secondary"
               />
             ))}
+            <Link href="/?gettingStarted=1" className="bn-nav-link bn-nav-link-secondary" onClick={showGettingStarted}><Lightbulb size={19} aria-hidden /><span>Show getting started</span></Link>
           </nav>
         </div>
 
@@ -245,6 +254,7 @@ export default function AppFrame({ children, session }) {
                   onClick={() => setDrawerOpen(false)}
                 />
               ))}
+            <Link href="/?gettingStarted=1" className="bn-drawer-link" onClick={showGettingStarted}><Lightbulb size={19} aria-hidden /><span>Show getting started</span></Link>
           </nav>
 
           <button
