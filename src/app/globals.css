@@ -6647,6 +6647,11 @@ body::before{
 }
 
 @media (max-width:790px){
+  .bn-drawer-panel{
+    padding-bottom:max(41px, calc(env(safe-area-inset-bottom) + 22px));
+    overflow-y:auto;
+  }
+
   body:has(.modal[aria-hidden="false"]) .bn-mobile-nav{
     opacity:0;
     pointer-events:none;

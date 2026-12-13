@@ -46,6 +46,7 @@ function validateMacroTargets(form) {
   if (calorieTarget < minimumCalories) {
     return { error: `Calorie targets cannot go below ${minimumCalories}.`, macroCalories: null };
   }
+  if (mode === 'auto' && !hasAnyMacro && !hasAnyPct) return { error: null, macroCalories: calorieTarget };
   if (mode === 'percentages') {
     if ([proteinPctTarget, carbsPctTarget, fatPctTarget].some((value) => value == null)) {
       return { error: 'Protein, carbs, and fat percentages all need values when using percentage targets.', macroCalories: null };
@@ -91,7 +92,7 @@ export default function ProfileForm({ initial }){
     dislikedFoods: Array.isArray(initial.dislikedFoods) ? initial.dislikedFoods : [],
     mealPrepMode: Boolean(initial.mealPrepMode),
     defaultCookServings: initial.defaultCookServings ?? 1,
-    macroTargetMode: initial.macroTargetMode || 'grams',
+    macroTargetMode: initial.calorieTarget == null && initial.proteinTarget == null && initial.proteinPctTarget == null ? 'auto' : (initial.macroTargetMode || 'grams'),
     calorieTarget: initial.calorieTarget ?? '',
     proteinTarget: initial.proteinTarget ?? '',
     carbsTarget: initial.carbsTarget ?? '',
@@ -130,6 +131,18 @@ export default function ProfileForm({ initial }){
     ? (proteinPctValue || 0) + (carbsPctValue || 0) + (fatPctValue || 0)
     : null;
   function updateField(key, val){ setForm(f => ({...f, [key]: val})); }
+  function setMacroMode(mode) {
+    const targets = deriveNutritionTargets(form);
+    setForm(f => ({ ...f, macroTargetMode: mode,
+      calorieTarget: f.calorieTarget || Math.round(targets.calories),
+      proteinTarget: mode === 'grams' ? Math.round(targets.protein) : '',
+      carbsTarget: mode === 'grams' ? Math.round(targets.carbs) : '',
+      fatTarget: mode === 'grams' ? Math.round(targets.fat) : '',
+      proteinPctTarget: mode === 'percentages' ? targets.proteinPct : '',
+      carbsPctTarget: mode === 'percentages' ? targets.carbsPct : '',
+      fatPctTarget: mode === 'percentages' ? targets.fatPct : '',
+    }));
+  }
   function toggleDay(day){ setForm(f => ({...f, workoutDays: f.workoutDays.includes(day) ? f.workoutDays.filter(d=>d!==day) : [...f.workoutDays, day]})); }
   const customDietaryPreferences = form.dietaryPreferences.filter(p => !BUILT_IN_PREFS.has(p));
   const customFitnessGoals = form.fitnessGoals.filter(g => !BUILT_IN_GOALS.has(g));
@@ -487,6 +500,7 @@ export default function ProfileForm({ initial }){
       </MobileDisclosure>
 
       <MobileDisclosure
+        anchorId="nutrition-targets"
         className="mobile-disclosure form-section-disclosure"
         summaryClassName="mobile-disclosure-summary form-section-summary"
         panelClassName="mobile-disclosure-panel form-section-panel"
@@ -626,14 +640,10 @@ export default function ProfileForm({ initial }){
       </label>
 
       <div className="mt-4">
-        <div className="planner-head">Optional daily calorie and macro targets</div>
+        <div className="planner-head">Daily calorie and macro targets</div>
         <p className="text-xs muted" style={{ marginTop: 4 }}>
-          Leave these blank if you want burnNbyte to infer targets from your goals. If you fill them in, protein and carbs count as 4 cal/g and fat counts as 9 cal/g, gram targets need to land within 5% of the calorie goal, percentage targets still need to total 100%, and calories cannot go below {minimumCalories}.
+          Set your daily calories, or leave blank to use your suggested target. Macros are calculated automatically unless you customize them. Minimum: {minimumCalories} calories.
         </p>
-        <div className="inline-field-row" style={{ marginTop: 12 }}>
-          <button type="button" className={`btn ${form.macroTargetMode === 'grams' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => updateField('macroTargetMode', 'grams')}>Use grams</button>
-          <button type="button" className={`btn ${form.macroTargetMode === 'percentages' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => updateField('macroTargetMode', 'percentages')}>Use percentages</button>
-        </div>
         <div className="prefs-grid mt-2" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))' }}>
           <label>
             <span>Calories</span>
@@ -645,6 +655,15 @@ export default function ProfileForm({ initial }){
               min={minimumCalories}
             />
           </label>
+        </div>
+        <div className="list-row"><span>{form.macroTargetMode === 'auto' ? 'Automatic macros' : 'Current macros'}</span><span className="muted">{Math.round(suggestedTargets.protein)}g protein • {Math.round(suggestedTargets.carbs)}g carbs • {Math.round(suggestedTargets.fat)}g fat</span></div>
+        <div className="inline-field-row" style={{ marginTop: 12 }}>
+          <button type="button" className={`btn ${form.macroTargetMode === 'auto' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setMacroMode('auto')}>Automatic macros</button>
+          <button type="button" className={`btn ${form.macroTargetMode === 'grams' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setMacroMode('grams')}>Customize grams</button>
+          <button type="button" className={`btn ${form.macroTargetMode === 'percentages' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setMacroMode('percentages')}>Customize percentages</button>
+        </div>
+        {form.macroTargetMode !== 'auto' && <p className="text-xs muted">Percentages must total 100%. Gram targets must be within 5% of your calories.</p>}
+        <div className="prefs-grid mt-2" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))' }}>
           {form.macroTargetMode === 'percentages' ? (
             <>
               <label>
@@ -660,7 +679,7 @@ export default function ProfileForm({ initial }){
                 <input type="number" value={form.fatPctTarget} onChange={e=>updateField('fatPctTarget', e.target.value)} placeholder={String(suggestedPctTargets.fatPct)} min="0" max="100" />
               </label>
             </>
-          ) : (
+          ) : form.macroTargetMode === 'grams' ? (
             <>
               <label>
                 <span>Protein (g)</span>
@@ -675,7 +694,7 @@ export default function ProfileForm({ initial }){
                 <input type="number" value={form.fatTarget} onChange={e=>updateField('fatTarget', e.target.value)} placeholder={String(suggestedTargets.fat)} min="0" />
               </label>
             </>
-          )}
+          ) : null}
         </div>
         {!form.calorieTarget && !form.proteinTarget && !form.carbsTarget && !form.fatTarget && !form.proteinPctTarget && !form.carbsPctTarget && !form.fatPctTarget && (
           <div className="list-row" style={{ marginTop: 12 }}>

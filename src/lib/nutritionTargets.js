@@ -153,6 +153,19 @@ export function deriveNutritionTargets(profile = {}) {
   );
   const calories = protein * 4 + carbs * 4 + fat * 9;
 
+  if (explicitCalories != null && mode === 'auto') {
+    const ratio = explicitCalories / calories;
+    return {
+      calories: explicitCalories,
+      protein: protein * ratio,
+      carbs: carbs * ratio,
+      fat: fat * ratio,
+      ...percentagesFromCalories({ calories, protein, carbs, fat }),
+      source: 'explicit',
+      mode: 'auto',
+    };
+  }
+
   return {
     calories,
     protein,

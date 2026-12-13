@@ -48,7 +48,7 @@ export default function HomeMealsCard({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [composerOpen, setComposerOpen] = useState(false);
-  const [composerType, setComposerType] = useState('snack');
+  const [composerType, setComposerType] = useState('');
   const [composerSignal, setComposerSignal] = useState(0);
   const [refreshPending, startRefreshTransition] = useTransition();
 
@@ -87,7 +87,7 @@ export default function HomeMealsCard({
     });
   }
 
-  function openAddFood(type = 'snack') {
+  function openAddFood(type = '') {
     setComposerType(type);
     setComposerSignal((current) => current + 1);
     setComposerOpen(true);
@@ -102,7 +102,7 @@ export default function HomeMealsCard({
               <div className="sub">Planned meals and food you log today, in one place. Daily target: {formatMacro(macroTargets.calories)} kcal • {formatMacro(macroTargets.protein)}P • {formatMacro(macroTargets.carbs)}C • {formatMacro(macroTargets.fat)}F{macroTargets.source === 'cheat-adjusted' ? ' • cheat-plan adjusted' : ''}.</div>
             </div>
             <div className="page-hero-actions home-meals-actions">
-              <button type="button" className="btn btn-primary" onClick={() => openAddFood('snack')}>
+              <button type="button" className="btn btn-primary" onClick={() => openAddFood()}>
                 Add food
               </button>
             </div>

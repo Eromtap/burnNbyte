@@ -12,7 +12,7 @@ const MODES = [
   { id: 'saved', label: 'Add from library' },
 ];
 
-function emptyDraft(type = 'snack') {
+function emptyDraft(type = '') {
   return {
     type,
     name: '',
@@ -44,7 +44,7 @@ export default function AddFoodPanel({
   open = false,
   onClose,
   selectedISO,
-  initialType = 'snack',
+  initialType = '',
   typeSignal = 0,
   initialLibraryItems = [],
   onSaved,
@@ -80,7 +80,7 @@ export default function AddFoodPanel({
   const [selectedLibraryItemId, setSelectedLibraryItemId] = useState('');
   const [savedServings, setSavedServings] = useState('1');
 
-  const resetComposer = useCallback((nextType = 'snack') => {
+  const resetComposer = useCallback((nextType = '') => {
     setMode('text');
     setDraft(emptyDraft(nextType));
     setPhotoFile(null);
@@ -108,7 +108,7 @@ export default function AddFoodPanel({
 
   useEffect(() => {
     if (open) {
-      resetComposer(initialType || 'snack');
+      resetComposer(initialType);
     }
   }, [initialType, typeSignal, open, resetComposer]);
 
@@ -311,6 +311,12 @@ export default function AddFoodPanel({
   }
 
   async function handleSave(options = {}) {
+    if (!draft.type) {
+      setSaveAttempted(true);
+      setError('Choose where this food should go before saving.');
+      return;
+    }
+
     if (!reviewReady) {
       setSaveAttempted(true);
       return;
@@ -347,6 +353,12 @@ export default function AddFoodPanel({
   }
 
   async function handleAddSavedItem() {
+    if (!draft.type) {
+      setSaveAttempted(true);
+      setError('Choose where this food should go before saving.');
+      return;
+    }
+
     if (!selectedLibraryItem) {
       setError('Choose a saved food or meal first.');
       return;
@@ -399,7 +411,7 @@ export default function AddFoodPanel({
         <header className="modal-head tracker-modal-head">
           <div>
             <div className="eyebrow">Meal tracker</div>
-            <h3 id="addFoodModalTitle">Add to {draft.type}</h3>
+            <h3 id="addFoodModalTitle">{draft.type ? `Add to ${draft.type}` : 'Add food'}</h3>
             <div className="sub">Log fast, let the AI estimate, then save if it looks right.</div>
           </div>
           <button type="button" className="modal-close-icon" onClick={onClose} aria-label="Close add food">
@@ -411,7 +423,16 @@ export default function AddFoodPanel({
           <section className="tracker-section">
               <div className="tracker-label-row">
                 <span className="planner-head">1. Where should this go?</span>
-                <select value={draft.type} onChange={(event) => updateDraft('type', event.target.value)} style={{ minWidth: 140 }}>
+                <select
+                  value={draft.type}
+                  onChange={(event) => {
+                    updateDraft('type', event.target.value);
+                    if (event.target.value) setError('');
+                  }}
+                  aria-label="Where should this food go?"
+                  style={{ minWidth: 180 }}
+                >
+                <option value="" disabled>Choose a meal</option>
                 {MEAL_TYPES.map((type) => (
                   <option key={type} value={type}>{type}</option>
                 ))}
@@ -646,7 +667,7 @@ export default function AddFoodPanel({
                   onClick={handlePantryEstimate}
                   disabled={estimateLoading || pantryFiles.length === 0}
                 >
-                  {estimateLoading ? 'Generating…' : `Build ${draft.type} from pantry / fridge`}
+                  {estimateLoading ? 'Generating…' : `Build ${draft.type || 'meal'} from pantry / fridge`}
                 </button>
               </div>
             )}
@@ -827,7 +848,10 @@ export default function AddFoodPanel({
         <footer className="modal-foot tracker-modal-foot">
           <button type="button" className="btn btn-ghost" onClick={() => resetComposer(draft.type)}>Reset</button>
           <div className="tracker-footer-actions">
-            {saveAttempted && needsEstimateBeforeSave && (
+            {saveAttempted && !draft.type && (
+              <div className="tracker-save-hint">Choose where this food should go.</div>
+            )}
+            {saveAttempted && draft.type && needsEstimateBeforeSave && (
               <div className="tracker-save-hint">
                 {mode === 'photo' && photoFile
                   ? <>Let the photo finish analyzing so you can review it before saving.</>

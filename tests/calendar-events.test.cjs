@@ -16,10 +16,9 @@ test('an empty meal plan does not create a calendar entry', () => {
   assert.deepEqual(buildCalendarEvents({ mealPlans: [{ date: new Date('2026-12-07T00:00:00Z'), meals: [] }] }), []);
 });
 
-test('manual workout entries appear once per day, alongside any planned workout', () => {
+test('manual workout logs do not create calendar entries', () => {
   const date = new Date('2026-12-09T00:00:00Z');
   const events = buildCalendarEvents({ workouts: [{ date }], manualWorkouts: [{ performedDate: date }, { performedDate: date }] });
-  assert.equal(events.filter((event) => event.extendedProps.type === 'manualWorkout').length, 1);
+  assert.equal(events.length, 1);
   assert.equal(events.filter((event) => event.extendedProps.type === 'workout').length, 1);
-  assert.equal(events.find((event) => event.extendedProps.type === 'manualWorkout').date, '2026-12-09');
 });
