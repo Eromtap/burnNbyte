@@ -1,6 +1,7 @@
 'use client';
 
 import DateStrip from '@/components/DateStrip';
+import Link from 'next/link';
 import GenerateMealPlan from '@/components/GenerateMealPlan';
 import { sumMealMacros, formatMacro, portionGuidance, scaledMealValue } from '@/lib/macros';
 import ReplaceMealButton from '@/components/ReplaceMealButton';
@@ -84,7 +85,7 @@ export default function MealsPageClient({
   const [mealFeedback, setMealFeedback] = useState(initialMealFeedback || {});
   const [loadingDay, setLoadingDay] = useState(false);
   const [loadError, setLoadError] = useState(null);
-  const [composerType, setComposerType] = useState('snack');
+  const [composerType, setComposerType] = useState('');
   const [composerSignal, setComposerSignal] = useState(0);
   const [composerOpen, setComposerOpen] = useState(false);
   const [defaultOpenMealType, setDefaultOpenMealType] = useState(
@@ -136,7 +137,7 @@ export default function MealsPageClient({
     refreshSelectedDay(toYMDLocal(shifted));
   }
 
-  function openAddFood(type = 'snack') {
+  function openAddFood(type = '') {
     setComposerType(type);
     setComposerSignal((current) => current + 1);
     setComposerOpen(true);
@@ -157,10 +158,11 @@ export default function MealsPageClient({
           <span>Daily target</span>
           <strong>{formatMacro(macroTargets.calories)} <small>kcal</small></strong>
           <small>{formatMacro(macroTargets.protein)}g protein · {formatMacro(macroTargets.carbs)}g carbs · {formatMacro(macroTargets.fat)}g fat</small>
-          {macroTargets.source === 'cheat-adjusted' && <small className="meal-target-adjusted">Cheat-plan adjusted</small>}
+          {macroTargets.source === 'cheat-adjusted' && <small className="meal-target-adjusted">Cheat-plan adjusted for this day; your regular target is separate.</small>}
+          <Link href="/profile#nutrition-targets">Edit regular targets</Link>
         </div>
         <div className="bn-meals-actions">
-          <button type="button" className="btn btn-outline" onClick={() => openAddFood('snack')}>Add food</button>
+          <button type="button" className="btn btn-outline" onClick={() => openAddFood()}>Add food</button>
           <ReplaceMealButton
             dateISO={selectedISO}
             className="btn btn-outline"

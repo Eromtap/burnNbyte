@@ -15,9 +15,6 @@ const Calendar = ({ calendarTitle, initialEvents = [] }) => {
     if (type === 'workout') {
       window.location.href = `/workouts?date=${info.event.startStr}`;
       return;
-    } else if (type === 'manualWorkout') {
-      window.location.href = `/workout-log?date=${info.event.startStr}`;
-      return;
     } else {
       window.location.href = `/meals?date=${info.event.startStr}`;
     }
@@ -25,7 +22,7 @@ const Calendar = ({ calendarTitle, initialEvents = [] }) => {
 
   const renderEventContent = (eventInfo) => {
     const type = eventInfo.event.extendedProps.type;
-    const label = type === 'workout' ? 'Workout' : type === 'manualWorkout' ? 'Workout log' : 'Meals';
+    const label = type === 'workout' ? 'Workout' : 'Meals';
     return (
       <span
         className="calendar-pill"

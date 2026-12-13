@@ -4,20 +4,12 @@ function calendarDate(value) {
   return Number.isNaN(date.getTime()) ? null : date.toISOString().slice(0, 10);
 }
 
-function buildCalendarEvents({ workouts = [], mealPlans = [], foodLogDates = [], manualWorkouts = [] }) {
+function buildCalendarEvents({ workouts = [], mealPlans = [], foodLogDates = [] }) {
   const events = [];
   const mealDates = new Set();
   for (const workout of workouts) {
     const date = calendarDate(workout.date);
     if (date) events.push({ title: 'Workout', date, classNames: ['event-workout'], extendedProps: { type: 'workout' } });
-  }
-  const manualDates = new Set();
-  for (const log of manualWorkouts) {
-    const date = calendarDate(log.performedDate || log.createdAt);
-    if (date) manualDates.add(date);
-  }
-  for (const date of manualDates) {
-    events.push({ title: 'Workout log', date, classNames: ['event-workout'], extendedProps: { type: 'manualWorkout' } });
   }
   for (const plan of mealPlans) {
     if (!Array.isArray(plan.meals) || !plan.meals.length) continue;

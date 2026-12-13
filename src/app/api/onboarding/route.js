@@ -62,6 +62,7 @@ export async function POST(req) {
       if (calorieTarget < minimumCalories) {
         return `Calorie targets cannot go below ${minimumCalories}.`;
       }
+      if (mode === 'auto' && !hasAnyMacro && !hasAnyPct) return null;
       if (mode === 'percentages') {
         if ([proteinPctTarget, carbsPctTarget, fatPctTarget].some((value) => value == null)) {
           return "Protein, carbs, and fat percentages all need values when using percentage targets.";
