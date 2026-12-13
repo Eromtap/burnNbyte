@@ -8830,6 +8830,21 @@ body::before{
   .onboard-native-frame{padding-inline:16px}
   .onboard-native-form .onboard-choice-grid{grid-template-columns:1fr}
   .onboard-preview-notice{margin-inline:-16px}
+  .onboard-native-actions{
+    position:static;
+    margin:16px 0 0;
+    padding:16px 0 0;
+    background:transparent;
+    backdrop-filter:none;
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    gap:10px;
+  }
+  .onboard-native-actions .btn{width:100%;min-height:48px;}
+  .onboard-native-actions>.btn-secondary{
+    border:1px solid var(--edge-strong);
+    border-radius:12px;
+    background:transparent;
+  }
 }
 .bn-content .bn-route-grid>.card,
 .bn-content .bn-route-stage{
