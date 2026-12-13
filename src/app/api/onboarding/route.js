@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireAppApiSession } from "@/lib/auth";
 import prisma from "@/lib/prisma";
-import { getMinimumSafeCalories } from "@/lib/nutritionTargets";
 
 
 
@@ -43,7 +42,6 @@ export async function POST(req) {
       return n != null && n >= 0 ? n : null;
     };
     const validateMacroTargets = (payload) => {
-      const minimumCalories = getMinimumSafeCalories(payload.gender);
       const mode = String(payload.macroTargetMode || 'grams');
       const calorieTarget = toPositiveIntOrNull(payload.calorieTarget);
       const proteinTarget = toPositiveFloatOrNull(payload.proteinTarget);
@@ -59,9 +57,7 @@ export async function POST(req) {
       if (calorieTarget == null) {
         return `Add a calorie target when setting ${mode === 'percentages' ? 'macro percentages' : 'protein, carbs, and fat targets'}.`;
       }
-      if (calorieTarget < minimumCalories) {
-        return `Calorie targets cannot go below ${minimumCalories}.`;
-      }
+      if (calorieTarget <= 0) return 'Enter a calorie target greater than zero.';
       if (mode === 'auto' && !hasAnyMacro && !hasAnyPct) return null;
       if (mode === 'percentages') {
         if ([proteinPctTarget, carbsPctTarget, fatPctTarget].some((value) => value == null)) {
@@ -164,7 +160,7 @@ export async function POST(req) {
 
     // Build update payload; omit required strings if not provided (Profile edits)
     const updateData = {
-      birthday: birthdayDate,
+      birthday: data.birthday === undefined ? undefined : birthdayDate,
       gender: data.gender,
       heightFt: toFloatOrNull(data.heightFt),
       heightIn: toFloatOrNull(data.heightIn),

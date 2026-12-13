@@ -6683,6 +6683,34 @@ body::before{
 .bn-getting-started li{display:flex;align-items:center;gap:10px;}
 .bn-getting-started li span{color:var(--accent);font-size:1.1rem;}
 
+.onboard-ways{
+  padding:18px;
+  margin-bottom:20px;
+  border:1px solid var(--edge-strong);
+  border-radius:16px;
+  background:var(--surface-soft);
+}
+.onboard-ways h3{margin:0 0 14px;font-size:1rem;}
+.onboard-ways-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;}
+.onboard-ways-grid>div{display:flex;align-items:flex-start;gap:10px;}
+.onboard-ways-grid svg{flex:none;color:var(--accent);}
+.onboard-ways-grid span{display:grid;gap:4px;}
+.onboard-ways-grid small,.onboard-ways p{color:var(--muted);line-height:1.5;}
+.onboard-ways p{margin:14px 0 0;font-size:.85rem;}
+
+.nutrition-target-preview{margin-top:16px;padding:16px;border:1px solid var(--edge);border-radius:14px;background:var(--surface-soft);}
+.nutrition-target-preview-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;color:var(--muted);font-size:.78rem;font-weight:650;}
+.nutrition-target-preview-head span{color:var(--text);font-size:.9rem;white-space:nowrap;}
+.nutrition-target-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px;}
+.nutrition-target-metrics>div{display:grid;gap:4px;}
+.nutrition-target-metrics span{color:var(--muted);font-size:.75rem;}
+.nutrition-target-metrics strong{color:var(--text);font-size:1.2rem;line-height:1.2;}
+.nutrition-target-metrics small{color:var(--muted);font-size:.75rem;font-weight:500;}
+.nutrition-target-mode-label{margin:18px 0 8px;color:var(--text);font-size:.82rem;font-weight:650;}
+.nutrition-target-modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;border:1px solid var(--edge);border-radius:12px;background:var(--surface-soft);}
+.nutrition-target-modes button{min-width:0;min-height:40px;padding:6px 4px;border:0;border-radius:9px;background:transparent;color:var(--muted);font:inherit;font-size:.8rem;cursor:pointer;}
+.nutrition-target-modes button[aria-pressed="true"]{background:var(--accent);color:var(--accent-contrast, #fff);font-weight:700;}
+
 @media (max-width:790px){
   .bn-drawer-panel{
     padding-bottom:max(41px, calc(env(safe-area-inset-bottom) + 22px));

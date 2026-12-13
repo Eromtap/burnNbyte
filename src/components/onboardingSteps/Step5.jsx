@@ -89,6 +89,8 @@ export default function Step5({ formData, onEdit, buildState }) {
           <div><dt>Fat</dt><dd>{Math.round(targets.fat)}g</dd></div>
         </dl>
         <p>These are starting estimates, not fixed limits. Advanced targets remain available from Profile.</p>
+        {targets.estimateMethod === 'incomplete-profile' && <p>Birthday, height, or weight is missing or outside the adult estimator’s range. This target is provisional.</p>}
+        {targets.estimateMethod === 'mifflin-st-jeor-midpoint' && <p>The estimate uses the midpoint of the equation’s male and female coefficients.</p>}
       </section>
 
       <div className="onboard-build-status" aria-live="polite">

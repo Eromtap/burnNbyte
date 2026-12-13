@@ -1,23 +1,23 @@
 const ACTIVITY_MULTIPLIERS = {
-  sedentary: 12,
-  light: 13,
-  moderate: 14,
-  active: 15,
-  'very active': 16,
+  sedentary: 1.2,
+  light: 1.375,
+  moderate: 1.55,
+  active: 1.725,
+  'very active': 1.9,
 };
 
 const GOAL_PRESETS = {
-  fat_loss: { proteinPerLb: 1.0, fatPerLb: 0.3, minProtein: 180, minFat: 60, minCarbs: 160, calorieAdjustment: -250 },
-  muscle_gain: { proteinPerLb: 0.9, fatPerLb: 0.35, minProtein: 180, minFat: 70, minCarbs: 240, calorieAdjustment: 250 },
-  general_fitness: { proteinPerLb: 0.8, fatPerLb: 0.35, minProtein: 160, minFat: 65, minCarbs: 220, calorieAdjustment: 0 },
-  run_5k_10k: { proteinPerLb: 0.75, fatPerLb: 0.3, minProtein: 150, minFat: 60, minCarbs: 260, calorieAdjustment: 150 },
-  half_marathon: { proteinPerLb: 0.75, fatPerLb: 0.3, minProtein: 150, minFat: 60, minCarbs: 300, calorieAdjustment: 250 },
-  marathon: { proteinPerLb: 0.75, fatPerLb: 0.3, minProtein: 155, minFat: 60, minCarbs: 340, calorieAdjustment: 350 },
-  cycling_event: { proteinPerLb: 0.75, fatPerLb: 0.3, minProtein: 150, minFat: 60, minCarbs: 320, calorieAdjustment: 300 },
-  triathlon: { proteinPerLb: 0.8, fatPerLb: 0.3, minProtein: 160, minFat: 60, minCarbs: 320, calorieAdjustment: 325 },
-  powerlifting_meet: { proteinPerLb: 0.95, fatPerLb: 0.35, minProtein: 185, minFat: 70, minCarbs: 220, calorieAdjustment: 200 },
-  weightlifting_meet: { proteinPerLb: 0.9, fatPerLb: 0.35, minProtein: 180, minFat: 70, minCarbs: 220, calorieAdjustment: 150 },
-  mobility_return: { proteinPerLb: 0.8, fatPerLb: 0.35, minProtein: 155, minFat: 65, minCarbs: 170, calorieAdjustment: -150 },
+  fat_loss: { proteinPct: 25, carbsPct: 45, fatPct: 30, calorieAdjustment: -250 },
+  muscle_gain: { proteinPct: 25, carbsPct: 50, fatPct: 25, calorieAdjustment: 250 },
+  general_fitness: { proteinPct: 20, carbsPct: 50, fatPct: 30, calorieAdjustment: 0 },
+  run_5k_10k: { proteinPct: 20, carbsPct: 55, fatPct: 25, calorieAdjustment: 150 },
+  half_marathon: { proteinPct: 20, carbsPct: 55, fatPct: 25, calorieAdjustment: 250 },
+  marathon: { proteinPct: 20, carbsPct: 55, fatPct: 25, calorieAdjustment: 350 },
+  cycling_event: { proteinPct: 20, carbsPct: 55, fatPct: 25, calorieAdjustment: 300 },
+  triathlon: { proteinPct: 20, carbsPct: 55, fatPct: 25, calorieAdjustment: 325 },
+  powerlifting_meet: { proteinPct: 25, carbsPct: 50, fatPct: 25, calorieAdjustment: 200 },
+  weightlifting_meet: { proteinPct: 25, carbsPct: 50, fatPct: 25, calorieAdjustment: 150 },
+  mobility_return: { proteinPct: 20, carbsPct: 50, fatPct: 30, calorieAdjustment: -150 },
 };
 
 export function getMinimumSafeCalories(gender) {
@@ -35,6 +35,16 @@ function normalizeNumber(value) {
 
 function roundToWhole(value, minimum = 0) {
   return Math.max(minimum, Math.round(value));
+}
+
+function ageFromBirthday(value) {
+  if (!value) return null;
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return null;
+  const today = new Date();
+  let age = today.getUTCFullYear() - date.getUTCFullYear();
+  if (today.getUTCMonth() < date.getUTCMonth() || (today.getUTCMonth() === date.getUTCMonth() && today.getUTCDate() < date.getUTCDate())) age -= 1;
+  return age >= 18 && age <= 120 ? age : null;
 }
 
 function percentagesFromCalories({ calories, protein, carbs, fat }) {
@@ -106,6 +116,7 @@ export function deriveNutritionTargets(profile = {}) {
   }
 
   if (
+    mode === 'grams' &&
     explicitCalories != null &&
     explicitProtein != null &&
     explicitCarbs != null &&
@@ -131,40 +142,35 @@ export function deriveNutritionTargets(profile = {}) {
   const preset = GOAL_PRESETS[primaryGoal] || GOAL_PRESETS.general_fitness;
   const weight = normalizeNumber(profile.weight);
   const activityLevel = String(profile.activityLevel || '').toLowerCase();
-  const activityMultiplier = ACTIVITY_MULTIPLIERS[activityLevel] || ACTIVITY_MULTIPLIERS.moderate;
+  const activityMultiplier = ACTIVITY_MULTIPLIERS[activityLevel] || ACTIVITY_MULTIPLIERS.sedentary;
   const minimumCalories = getMinimumSafeCalories(profile.gender);
-
-  const protein = roundToWhole(
-    weight ? Math.max(weight * preset.proteinPerLb, preset.minProtein) : preset.minProtein,
-    preset.minProtein
-  );
-  const fat = roundToWhole(
-    weight ? Math.max(weight * preset.fatPerLb, preset.minFat) : preset.minFat,
-    preset.minFat
-  );
-
-  const estimatedCalories = roundToWhole(
-    (weight ? weight * activityMultiplier : 2100) + preset.calorieAdjustment,
-    Math.max(minimumCalories, protein * 4 + fat * 9)
-  );
-  const carbs = roundToWhole(
-    Math.max(preset.minCarbs, (estimatedCalories - protein * 4 - fat * 9) / 4),
-    preset.minCarbs
-  );
-  const calories = protein * 4 + carbs * 4 + fat * 9;
-
-  if (explicitCalories != null && mode === 'auto') {
-    const ratio = explicitCalories / calories;
-    return {
-      calories: explicitCalories,
-      protein: protein * ratio,
-      carbs: carbs * ratio,
-      fat: fat * ratio,
-      ...percentagesFromCalories({ calories, protein, carbs, fat }),
-      source: 'explicit',
-      mode: 'auto',
-    };
-  }
+  const age = ageFromBirthday(profile.birthday);
+  const feet = normalizeNumber(profile.heightFt);
+  const inches = normalizeNumber(profile.heightIn);
+  const heightCm = feet != null && inches != null ? (feet * 12 + inches) * 2.54 : null;
+  const weightKg = weight != null && weight > 0 ? weight * 0.45359237 : null;
+  const gender = String(profile.gender || '').toLowerCase();
+  // Mifflin-St Jeor has male and female coefficients; use their midpoint for
+  // other or unspecified values, and expose that assumption in the result.
+  const coefficient = gender === 'male' ? 5 : gender === 'female' ? -161 : -78;
+  const hasMeasurements = age != null && heightCm > 0 && weightKg != null;
+  const resting = hasMeasurements ? 10 * weightKg + 6.25 * heightCm - 5 * age + coefficient : null;
+  const maintenance = resting > 0 ? resting * activityMultiplier : null;
+  // Incomplete profiles retain a clearly marked provisional estimate.
+  const base = maintenance ?? (weight ? weight * 12 : 2100);
+  const adjustment = Math.max(-500, Math.min(1000, preset.calorieAdjustment));
+  const estimatedCalories = roundToWhole(base + adjustment, Math.min(minimumCalories, base + 1000));
+  const calories = explicitCalories != null && mode === 'auto' ? explicitCalories : estimatedCalories;
+  const desiredProtein = Math.max(50, weightKg != null ? weightKg * 0.8 : 50, calories * preset.proteinPct / 400);
+  // If a manually entered calorie budget cannot support this minimum, keep
+  // the macros within that budget and surface the conflict to the caller.
+  const minimumsFit = desiredProtein * 4 + 130 * 4 + calories * 0.2 <= calories;
+  const protein = minimumsFit ? desiredProtein : calories * preset.proteinPct / 400;
+  const remainingCalories = calories - protein * 4;
+  const proposedFatCalories = remainingCalories * preset.fatPct / (preset.fatPct + preset.carbsPct);
+  const fatCalories = minimumsFit ? Math.max(calories * 0.2, Math.min(proposedFatCalories, remainingCalories - 130 * 4)) : proposedFatCalories;
+  const carbs = (remainingCalories - fatCalories) / 4;
+  const fat = fatCalories / 9;
 
   return {
     calories,
@@ -172,8 +178,11 @@ export function deriveNutritionTargets(profile = {}) {
     carbs,
     fat,
     ...percentagesFromCalories({ calories, protein, carbs, fat }),
-    source: 'derived',
-    mode: 'grams',
+    source: explicitCalories != null && mode === 'auto' ? 'explicit' : 'derived',
+    mode: 'auto',
+    estimateMethod: maintenance == null ? 'incomplete-profile' : (gender === 'male' || gender === 'female' ? 'mifflin-st-jeor' : 'mifflin-st-jeor-midpoint'),
+    maintenanceCalories: maintenance == null ? null : Math.round(maintenance),
+    macroMinimumsFit: minimumsFit,
   };
 }
 

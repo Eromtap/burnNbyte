@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Check, Plus } from 'lucide-react';
+import { BookOpen, Check, Plus, Sparkles } from 'lucide-react';
 import StepLayout, { FieldError } from './StepLayout';
 import { FITNESS_GOALS, labelForFitnessGoal } from '@/constants/fitnessGoals';
 
@@ -39,6 +39,14 @@ export default function Step1({ formData, updateForm, errors = {} }) {
       title="What are you working toward?"
       description="Choose the outcome that should lead your training and nutrition plan."
     >
+      <section className="onboard-ways" aria-labelledby="onboard-ways-title">
+        <h3 id="onboard-ways-title">Your plan, your way</h3>
+        <div className="onboard-ways-grid">
+          <div><BookOpen size={20} aria-hidden /><span><strong>Track what you do</strong><small>Log your own meals and workouts to see your progress.</small></span></div>
+          <div><Sparkles size={20} aria-hidden /><span><strong>Let us build a plan</strong><small>Generate meals and workouts tailored to your goals.</small></span></div>
+        </div>
+        <p>Use either approach, or mix them whenever you like.</p>
+      </section>
       <div className="onboard-section">
         <div className="onboard-section-head">
           <div>
