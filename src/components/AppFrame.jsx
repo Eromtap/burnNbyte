@@ -54,6 +54,7 @@ const ROUTE_META = {
   '/profile': { eyebrow: 'ACCOUNT', title: 'Profile and preferences' },
   '/suggestions': { eyebrow: 'FEEDBACK', title: 'Shape the app' },
   '/admin/access': { eyebrow: 'ADMIN', title: 'Access control' },
+  '/admin/suggestions': { eyebrow: 'ADMIN', title: 'Suggestion box' },
   '/expired': { eyebrow: 'PLAN ACCESS', title: 'Your plan is paused' },
   '/terms': { eyebrow: 'POLICY', title: 'Terms and conditions' },
 };

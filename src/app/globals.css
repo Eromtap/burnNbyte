@@ -6711,6 +6711,13 @@ body::before{
 .nutrition-target-modes button{min-width:0;min-height:40px;padding:6px 4px;border:0;border-radius:9px;background:transparent;color:var(--muted);font:inherit;font-size:.8rem;cursor:pointer;}
 .nutrition-target-modes button[aria-pressed="true"]{background:var(--accent);color:var(--accent-contrast, #fff);font-weight:700;}
 
+.admin-suggestion{padding:16px 0;border-bottom:1px solid var(--edge);min-width:0;}
+.admin-suggestion-meta{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;}
+.admin-suggestion-meta time,.admin-suggestion-email{color:var(--muted);font-size:.82rem;}
+.admin-suggestion-email{margin-top:6px;overflow-wrap:anywhere;}
+.admin-suggestion p{margin:12px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;}
+.admin-suggestion-pages{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;}
+
 @media (max-width:790px){
   .bn-drawer-panel{
     padding-bottom:max(41px, calc(env(safe-area-inset-bottom) + 22px));

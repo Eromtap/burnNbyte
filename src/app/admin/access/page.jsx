@@ -63,6 +63,8 @@ export default async function AdminAccessPage({ searchParams }) {
                 Search for a user, manage administrator roles, and grant or revoke manual full access.
               </p>
               <Link href="/admin/onboarding-preview/1" className="btn btn-primary">Preview onboarding</Link>
+              {' '}
+              <Link href="/admin/suggestions" className="btn btn-outline">View suggestion box</Link>
             </div>
           </div>
         </section>
