@@ -79,7 +79,7 @@ export default function Step2({ formData, updateForm, errors = {}, part = 0 }) {
       </div>
 
       <fieldset className="onboard-fieldset">
-        <legend>Sex used for calorie estimates</legend>
+        <legend>Gender</legend>
         <div className="onboard-segmented" role="radiogroup" data-onboard-invalid={Boolean(errors.gender)} aria-describedby={errors.gender ? 'gender-error' : undefined}>
           {[
             ['male', 'Male'],

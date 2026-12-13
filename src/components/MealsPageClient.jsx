@@ -159,6 +159,9 @@ export default function MealsPageClient({
           <strong>{formatMacro(macroTargets.calories)} <small>kcal</small></strong>
           <small>{formatMacro(macroTargets.protein)}g protein · {formatMacro(macroTargets.carbs)}g carbs · {formatMacro(macroTargets.fat)}g fat</small>
           {macroTargets.source === 'cheat-adjusted' && <small className="meal-target-adjusted">Cheat-plan adjusted for this day; your regular target is separate.</small>}
+          {macroTargets.estimateMethod === 'incomplete-profile' && <small>Provisional estimate: check your birthday, height and weight in Profile.</small>}
+          {macroTargets.estimateMethod === 'mifflin-st-jeor-midpoint' && <small>Estimate uses the midpoint of male and female equation coefficients.</small>}
+          {macroTargets.macroMinimumsFit === false && <small>These calories may not accommodate suggested macro minimums; consider speaking with a dietitian.</small>}
           <Link href="/profile#nutrition-targets">Edit regular targets</Link>
         </div>
         <div className="bn-meals-actions">

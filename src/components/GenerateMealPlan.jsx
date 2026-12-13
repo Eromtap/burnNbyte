@@ -128,7 +128,7 @@ export default function GenerateMealPlan({
         // The JWT session can lag behind profile changes. Start with the profile
         // rendered by the page, then layer in session values without allowing an
         // empty session goal to erase a saved onboarding goal.
-        let prefs = { ...(initialPreferences || {}), ...sessionPrefs };
+        let prefs = { ...sessionPrefs, ...(initialPreferences || {}) };
         const sessionGoals = Array.isArray(sessionPrefs.fitnessGoals)
           ? sessionPrefs.fitnessGoals.filter(Boolean)
           : [];
@@ -155,6 +155,7 @@ export default function GenerateMealPlan({
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             gender: prefs.gender,
+            birthday: prefs.birthday,
             heightFt: prefs.heightFt,
             heightIn: prefs.heightIn,
             weight: prefs.weight,

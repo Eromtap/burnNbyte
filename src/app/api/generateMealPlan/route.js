@@ -145,6 +145,7 @@ export async function POST(req) {
     const {
       // user meta
       gender,
+      birthday,
       heightFt,
       heightIn,
       weight,
@@ -186,7 +187,7 @@ export async function POST(req) {
     // so a valid account cannot fail meal planning for a missing client goal.
     const profile = await prisma.userProfile.findUnique({
       where: { userId: String(session.user.id) },
-      select: { fitnessGoal: true, fitnessGoals: true },
+      select: { fitnessGoal: true, fitnessGoals: true, birthday: true, heightFt: true, heightIn: true },
     });
     const requestGoalList = normalizeFitnessGoals(fitnessGoals ?? fitnessGoal);
     const profileGoalList = normalizeFitnessGoals(profile?.fitnessGoals?.length
@@ -197,6 +198,10 @@ export async function POST(req) {
       : (profileGoalList.length ? profileGoalList : ['general_fitness']);
     const macroTargets = deriveNutritionTargets({
       weight,
+      gender,
+      birthday: birthday || profile?.birthday,
+      heightFt: heightFt ?? profile?.heightFt,
+      heightIn: heightIn ?? profile?.heightIn,
       activityLevel,
       fitnessGoal,
       fitnessGoals: goalList,
