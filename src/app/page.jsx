@@ -11,6 +11,7 @@ import GenerateWorkout from "@/components/GenerateWorkout";
 import CheatPlanner from "@/components/CheatPlanner";
 import HomeMealsCard from "@/components/HomeMealsCard";
 import DashboardSpotlightCarousel from "@/components/DashboardSpotlightCarousel";
+import GettingStarted from "@/components/GettingStarted";
 import { Activity, ArrowUpRight, CheckCircle2, CircleAlert, Dumbbell, Flame, TrendingDown, TrendingUp } from "lucide-react";
 
 function toUTCDateFromLocalYMD(ymd) {
@@ -120,7 +121,7 @@ export default async function HomePage({ searchParams }) {
     : todayISO;
   const selectedDate = toUTCDateFromLocalYMD(selectedISO);
 
-  const [workout, mealPlan, foodLogs, libraryItems, weightHistory, initialWeightEntry, targetOverride] = await Promise.all([
+  const [workout, mealPlan, foodLogs, libraryItems, weightHistory, initialWeightEntry, targetOverride, anyFood, anyWorkout, anyExerciseLog] = await Promise.all([
     prisma.workout.findFirst({
       where: { userId: session.user.id, date: selectedDate },
       include: { exercises: { select: { id: true } } },
@@ -142,6 +143,9 @@ export default async function HomePage({ searchParams }) {
       orderBy: { date: 'asc' },
     }),
     prisma.nutritionTargetOverride.findUnique({ where: { userId_date: { userId: session.user.id, date: selectedDate } } }),
+    prisma.foodLogEntry.findFirst({ where: { userId: session.user.id }, select: { id: true } }),
+    prisma.workout.findFirst({ where: { userId: session.user.id }, select: { id: true } }),
+    prisma.exerciseLog.findFirst({ where: { userId: session.user.id }, select: { id: true } }),
   ]);
 
   const completedMeals = [
@@ -196,6 +200,7 @@ export default async function HomePage({ searchParams }) {
         ) : null}
         <div className="bn-home-layout">
           <section className="bn-home-primary">
+            <GettingStarted userId={session.user.id} hasFood={Boolean(anyFood)} hasWorkout={Boolean(anyWorkout || anyExerciseLog)} hasCustomTarget={profile.calorieTarget != null} />
             <section className="bn-home-signal bn-home-signal-compact">
               <span>WEIGHT SIGNAL</span>
               <div>
