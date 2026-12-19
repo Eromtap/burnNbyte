@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
+import KrogerShopping from '@/components/KrogerShopping';
 
 export default function StoreReadyList({
   summaryId,
@@ -11,9 +12,11 @@ export default function StoreReadyList({
   updatedAt,
   clearedAt,
   archivedAt,
+  view,
+  onDeliveryReturn,
+  krogerRange,
 }) {
   const router = useRouter();
-  const [open, setOpen] = useState(true);
   const [localItems, setLocalItems] = useState(items);
   const [localArchived, setLocalArchived] = useState(archivedItems);
   const [error, setError] = useState(null);
@@ -129,7 +132,12 @@ export default function StoreReadyList({
   }
 
   return (
-    <article className="card">
+    <>
+    {krogerRange && (
+      <KrogerShopping key={summaryId} range={krogerRange} summaryId={summaryId} items={localItems}
+        active={view === 'delivery'} onReturn={onDeliveryReturn} />
+    )}
+    <article className="card" hidden={view !== 'store'}>
       <header className="card-head" style={{ alignItems: 'center' }}>
         <div>
           <h3>Store-ready List</h3>
@@ -139,14 +147,9 @@ export default function StoreReadyList({
             {archivedLabel ? ` • archived ${archivedLabel}` : ''}
           </div>
         </div>
-        <div className="list-row" style={{ gap: 8, alignItems: 'center' }}>
-          {Array.isArray(localItems) && localItems.length > 0 && (
-            <span className="muted">{checkedCount}/{localItems.length} checked</span>
-          )}
-          <button className="btn btn-ghost" onClick={() => setOpen((o) => !o)}>
-            {open ? 'Hide' : 'Show'}
-          </button>
-        </div>
+        {Array.isArray(localItems) && localItems.length > 0 && (
+          <span className="muted">{checkedCount}/{localItems.length} checked</span>
+        )}
       </header>
 
       {error && <div className="muted" style={{ color: 'var(--danger, #b91c1c)' }}>{error}</div>}
@@ -157,8 +160,7 @@ export default function StoreReadyList({
         <button type="submit" className="btn btn-outline" disabled={!summaryId || !manualName.trim() || adding}>{adding ? 'Adding…' : 'Add item'}</button>
       </form>
 
-      {open && (
-        Array.isArray(localItems) && localItems.length > 0 ? (
+      {Array.isArray(localItems) && localItems.length > 0 ? (
           <div className="stack" style={{ marginTop: 8 }}>
             <ul className="list">
               {localItems.map((it) => (
@@ -194,7 +196,7 @@ export default function StoreReadyList({
           </div>
         ) : (
           <div className="stack">
-            <div className="muted">No items saved for this week.</div>
+            <div className="muted">No items saved for these dates.</div>
             {!!localArchived.length && (
               <div className="list-row" style={{ justifyContent: 'flex-start' }}>
                 <button className="btn btn-outline" onClick={handleRestore} disabled={restoring || !summaryId}>
@@ -203,8 +205,8 @@ export default function StoreReadyList({
               </div>
             )}
           </div>
-        )
       )}
     </article>
+    </>
   );
 }

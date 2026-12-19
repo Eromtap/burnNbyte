@@ -61,6 +61,7 @@ model User {
   subscription             Subscription?
   groceryOrders            GroceryOrder[]
   grocerySummaries         GrocerySummary[]
+  krogerMobileConnection   KrogerMobileConnection?
   likes                    Like[]
   comments                 Comment[]
   followers                Follow[]                  @relation("following")
@@ -518,6 +519,17 @@ model UserAccessGrant {
 }
 
 // GroceryOrder - grocery delivery orders
+model KrogerMobileConnection {
+  state     String   @id
+  userId    String   @unique
+  expiresAt DateTime
+  status    String
+  cartToken String?
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt])
+}
+
 model GroceryOrder {
   id              String    @id @default(uuid())
   userId          String
@@ -554,6 +566,7 @@ model GrocerySummary {
   unitSystem    String // 'imperial' | 'metric'
   items         Json // array of { id, name, quantity, unit, packageSize, notes, checked }
   archivedItems Json?
+  sourceFingerprint String?
   note          String?
   clearedAt     DateTime?
   archivedAt    DateTime?

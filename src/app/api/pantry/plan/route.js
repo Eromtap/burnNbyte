@@ -3,6 +3,7 @@ import { requireAppApiSession } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import OpenAI from "openai";
 import { createAiCompletion, aiUsageErrorResponse } from '@/lib/aiUsage';
+import { mealPlanIngredientGuidance } from '@/lib/mealPlanIngredientPrompt';
 import { describeDietaryPreferences } from "@/constants/dietaryPreferences";
 import { describeFitnessGoals, normalizeFitnessGoals } from "@/constants/fitnessGoals";
 import { summarizeMealFeedbackForPrompt } from "@/lib/mealFeedback";
@@ -173,6 +174,7 @@ export async function POST(req) {
           `- if macro targets are provided, keep the combined protein/carbs/fat reasonably close to them while staying realistic`,
           `- include a realistic AI-estimated costPerServing in USD for every meal`,
           `- recipe instructions: provide a single string of 3-6 numbered steps so the cook can follow prep, cooking, and serving without guesswork`,
+          mealPlanIngredientGuidance,
           "Respond ONLY with JSON that matches the provided schema; no prose."
         ].join("\n") },
         ...dataUrls.map((u) => ({ type: "image_url", image_url: { url: u } }))
