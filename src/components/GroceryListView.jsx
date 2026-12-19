@@ -174,6 +174,25 @@ export default function GroceryListView({
       )}
 
       {view === 'raw' && <RawGroceryList items={rawItems} rangeLabel={rangeLabel} />}
+
+      {!krogerEnabled && (
+        <article className="card bn-route-stage grocery-integrations">
+          <header className="card-head">
+            <div>
+              <div className="eyebrow">Coming soon</div>
+              <h3>Shop directly from your list</h3>
+            </div>
+          </header>
+          <p className="grocery-integrations-copy">
+            We&apos;re working on sending your grocery list to the Kroger app, with Instacart and Walmart planned next.
+          </p>
+          <div className="grocery-integrations-stores" aria-label="Grocery app integration status">
+            <span className="grocery-integration-store"><strong>Kroger</strong><span>In progress</span></span>
+            <span className="grocery-integration-store"><strong>Instacart</strong><span>Planned</span></span>
+            <span className="grocery-integration-store"><strong>Walmart</strong><span>Planned</span></span>
+          </div>
+        </article>
+      )}
     </section>
   );
 }

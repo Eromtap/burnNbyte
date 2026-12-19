@@ -1605,6 +1605,34 @@ input:focus,select:focus,textarea:focus{
   .grocery-shopping-option>svg{width:18px;height:18px}
 }
 
+.grocery-integrations-copy{
+  margin:0;
+  color:var(--muted);
+}
+
+.grocery-integrations-stores{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  margin-top:12px;
+}
+
+.grocery-integration-store{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding:8px 10px;
+  border:1px solid var(--edge);
+  border-radius:10px;
+  background:var(--surface-soft);
+  font-size:.8rem;
+}
+
+.grocery-integration-store span{
+  color:var(--muted);
+  font-size:.72rem;
+}
+
 .keep-screen-awake-control{
   display:grid;
   gap:4px;
