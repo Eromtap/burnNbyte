@@ -85,6 +85,26 @@ APP_URL=https://your-domain.example
 
 Add and verify the sending domain (a dedicated subdomain such as `auth.your-domain.example` is recommended) in Resend, then add its DNS records at your DNS host. This can coexist with Proton Mail: leave existing Proton MX records unchanged and add only the records Resend requests. `EMAIL_REPLY_TO` can point to the Proton inbox that should receive customer replies. Deploy the migrations with `npm run migrate:deploy`.
 
+## Kroger delivery
+
+Register BurnnByte in the [Kroger Developer Portal](https://developer.kroger.com/) for the public Products, Locations, and Cart APIs. Register the exact callback URL for the BurnnByte web environment you are configuring and set these server-side variables alongside the app's existing `NEXTAUTH_SECRET`.
+
+```dotenv
+KROGER_CLIENT_ID=your-client-id
+KROGER_CLIENT_SECRET=your-client-secret
+KROGER_REDIRECT_URI=https://burn-nbyte.vercel.app/api/groceries/kroger
+```
+
+The integration uses `product.compact` for catalog lookup and `cart.basic:write` for customer-authorized cart updates. The Prisma migrations add the Capacitor sign-in handoff and a fingerprint for saved grocery lists.
+
+For production, use the public HTTPS domain that serves the BurnnByte app on Vercel, with `/api/groceries/kroger` appended. The app can use its Vercel production domain or a custom app subdomain connected to the Vercel project. Register the full URL in Kroger Developers and set that exact URL as the production `KROGER_REDIRECT_URI`. Set the client credentials in the production server environment and use the same HTTPS origin for web and Capacitor. Deploy the code and run `npm run migrate:deploy` against the database used by that deployment before testing native sign-in.
+
+Open **Groceries → Order delivery** on the web or in the Capacitor app. Enter a U.S. delivery ZIP code and choose a nearby Kroger store. When all eligible products have a comparable per-package price, BurnnByte suggests the purchase that covers the requested amount at the lowest estimated total. Equal prices and products with incomparable prices use least surplus, then fewest packages. Review the products and package counts, and clear **Include in cart** for items you want to leave out.
+
+On the web, Kroger sign-in returns the shopper to the BurnnByte grocery list. In the Capacitor app, Kroger sign-in opens in the device browser. After authorizing, return to BurnnByte and tap **Check Kroger connection**.
+
+BurnnByte sends up to 50 selected items at a time. If more are ready, use **Add next** to send another batch. **Open Kroger cart to check out** opens Kroger's web cart. Kroger confirms delivery availability for the customer's full address and handles scheduling and payment.
+
 ## Mobile Wrapper
 
 The mobile app lives in `apps/mobile` and wraps the hosted web app with Capacitor.

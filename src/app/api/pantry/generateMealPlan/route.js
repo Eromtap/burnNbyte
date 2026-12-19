@@ -5,6 +5,7 @@ import { requireAppApiSession } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { describeDietaryPreferences } from "@/constants/dietaryPreferences";
 import { refreshStoreSummariesForDates } from '@/lib/grocerySummary';
+import { mealPlanIngredientGuidance } from '@/lib/mealPlanIngredientPrompt';
 import { describeFitnessGoals, normalizeFitnessGoals } from "@/constants/fitnessGoals";
 import { summarizeMealFeedbackForPrompt } from "@/lib/mealFeedback";
 import { deriveNutritionTargets } from "@/lib/nutritionTargets";
@@ -224,6 +225,7 @@ export async function POST(req) {
             `- include a realistic AI-estimated costPerServing in USD for every meal`,
             `- recipe instructions: provide a single string of 3-6 numbered steps`,
             `- recipeYield: REQUIRED number of standard servings made by the full recipe; all nutrition must be per serving`,
+            mealPlanIngredientGuidance,
             `- if a calorie target is provided, keep each day reasonably close to it`,
             `- if macro targets are provided, keep each day reasonably close while staying realistic`,
             "Respond ONLY with JSON that matches the provided schema; no prose.",

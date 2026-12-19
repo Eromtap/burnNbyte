@@ -8,6 +8,7 @@ import { describeFitnessGoals, normalizeFitnessGoals } from "@/constants/fitness
 import { summarizeMealFeedbackForPrompt } from "@/lib/mealFeedback";
 import { deriveNutritionTargets } from "@/lib/nutritionTargets";
 import { refreshStoreSummariesForDates } from '@/lib/grocerySummary';
+import { mealPlanIngredientGuidance } from '@/lib/mealPlanIngredientPrompt';
 
 const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
@@ -294,6 +295,7 @@ Rules:
 - If mealPrepMode is false, you may reuse older liked meals selectively, but keep the plan feeling varied.
 - Each recipe must be a single string of 3-6 numbered steps (e.g., "1. Preheat skillet...") separated by line breaks so a beginner can follow prep through serving.
 - recipeYield is REQUIRED: make every recipe yield servingsToCookPerMeal. Calories and macros MUST be for one serving, not the full batch.
+${mealPlanIngredientGuidance}
 - Dates MUST match the provided list and use ISO yyyy-mm-dd.
 - Respond ONLY with JSON that matches the provided schema (no prose, no fences).
 
@@ -314,8 +316,8 @@ Output shape:
           "protein": 0,
           "carbs": 0,
           "fat": 0,
-          "ingredients": ["item (qty, unit)", "..."],
-          "recipe": "1. Preheat oven to 400 F.\\n2. Toss veggies with olive oil and roast 18 min.\\n3. Plate with quinoa and drizzle yogurt sauce.",
+          "ingredients": ["4 oz dry quinoa", "1 red bell pepper", "1 tsp olive oil"],
+          "recipe": "1. Cook the quinoa according to the package.\\n2. Slice the bell pepper and saute it in the olive oil.\\n3. Divide the cooked quinoa and pepper between two plates.",
           "recipeYield": 2
         }
       ]

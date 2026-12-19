@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import OpenAI from "openai";
 import { createAiCompletion, aiUsageErrorResponse } from '@/lib/aiUsage';
+import { mealPlanIngredientGuidance } from '@/lib/mealPlanIngredientPrompt';
 import { requireAppApiSession } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { describeDietaryPreferences } from "@/constants/dietaryPreferences";
@@ -148,6 +149,7 @@ export async function POST(req) {
             `- units: ${unitSystem}`,
             `- include a realistic AI-estimated costPerServing in USD`,
             `- recipe instructions: provide a single string of 3-6 numbered steps`,
+            mealPlanIngredientGuidance,
             `- set the meal type exactly to ${mealType}`,
             "Respond ONLY with JSON matching the schema; no prose.",
           ].join("\n"),
