@@ -1,15 +1,17 @@
 import { NextResponse } from "next/server";
 import { requireAppApiSession } from "@/lib/auth";
 import prisma from "@/lib/prisma";
+import { retailGroceryName } from "@/lib/groceryPurchaseItems.mjs";
 import { randomUUID } from "crypto";
 function normalizeItems(items = [], summaryId) {
   let changed = false;
   const normalized = (Array.isArray(items) ? items : []).map((item, idx) => {
     const id = item?.id || `${summaryId || "item"}-${idx}`;
+    const name = item?.name || `Item ${idx + 1}`;
     if (!item?.id) changed = true;
     return {
       id,
-      name: item?.name || `Item ${idx + 1}`,
+      name: item?.notes === "Added manually" ? name : retailGroceryName(name),
       quantity: item?.quantity ?? 0,
       unit: item?.unit || "",
       packageSize: item?.packageSize || "",
