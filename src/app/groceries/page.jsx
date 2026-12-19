@@ -97,7 +97,7 @@ export default async function GroceriesPage({ searchParams }) {
     <main className="bn-route-page bn-groceries-page">
       <div className="page-shell">
         <div className="stack">
-          <DateStrip basePath="/groceries" selectedISO={selectedISO} />
+          <DateStrip basePath="/groceries" selectedISO={selectedISO} pastDays={selectedLocal.getDay()} />
           <section className="bn-route-intro">
             <div>
               <div className="eyebrow">Weekly provisions</div>
