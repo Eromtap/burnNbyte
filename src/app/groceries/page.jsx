@@ -68,8 +68,6 @@ export default async function GroceriesPage({ searchParams }) {
     });
   } catch {}
 
-  const summary = cached ? { ...cached, items: normalizeStoreItems(cached.items, cached.id), archivedItems: normalizeStoreItems(cached.archivedItems || [], cached.id) } : null;
-
   const map = new Map();
   for (const p of plans) {
     for (const m of p.meals || []) {
@@ -86,10 +84,13 @@ export default async function GroceriesPage({ searchParams }) {
   }
 
   const items = Array.from(map.values()).sort((a, b) => a.item.localeCompare(b.item));
+  const summary = items.length && cached
+    ? { ...cached, items: normalizeStoreItems(cached.items, cached.id), archivedItems: normalizeStoreItems(cached.archivedItems || [], cached.id) }
+    : null;
   const displayRangeLabel = `${startOfWeek.toLocaleDateString()} - ${addDaysUTC(start, 6).toLocaleDateString()}`;
-  // A missing list means a newly created plan is still being prepared. Existing
-  // summaries are refreshed by the plan action itself; do not infer freshness from
-  // MealPlan.updatedAt because ordinary food logging also updates that timestamp.
+  // For weeks with grocery ingredients, a missing summary means the plan is still
+  // being prepared. Do not infer freshness from MealPlan.updatedAt because ordinary
+  // food logging also updates that timestamp.
   const shouldPrepareStoreList = items.length > 0 && !summary;
 
   return (
